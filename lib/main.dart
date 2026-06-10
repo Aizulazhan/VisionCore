@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'services/auth_service.dart';
+import 'services/subject_service.dart';
+import 'services/application_service.dart';
+import 'screens/login_screen.dart';
+import 'screens/signup_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/subject_registration_screen.dart';
+import 'screens/registration_success_screen.dart';
+import 'screens/registration_failed_screen.dart';
+import 'screens/registered_subjects_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/registrar_dashboard_screen.dart';
+import 'screens/pusat_adab_dashboard_screen.dart';
+import 'screens/treasury_dashboard_screen.dart';
+import 'screens/curriculum_registration_screen.dart';
+import 'screens/registrar_curriculum_management_screen.dart';
+import 'screens/registrar_curriculum_applications_screen.dart';
+import 'screens/tuition_fee_screen.dart';
+import 'screens/credit_claiming_screen.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthService(isMockMode: false)),
+        ChangeNotifierProvider(
+          create: (_) => SubjectService(isMockMode: false),
+        ),
+        ChangeNotifierProvider(create: (_) => ApplicationService()),
+      ],
+      child: MaterialApp(
+        title: 'VisionCore - UMPSA Student Portal',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          // Color Scheme matching UMPSA corporate standards
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF003D7C), // Deep UMPSA Blue
+            primary: const Color(0xFF003D7C),
+            secondary: const Color(0xFF00ACB8), // Pacific Teal
+            tertiary: const Color(0xFFFFA000), // Royal Gold
+            surface: const Color(0xFFF5F7FA),
+          ),
+          textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme),
+          appBarTheme: AppBarTheme(
+            backgroundColor: const Color(0xFF003D7C),
+            centerTitle: true,
+            titleTextStyle: GoogleFonts.outfit(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+
+        // Always go to Login
+        home: const LoginScreen(),
+
+        routes: {
+          '/login': (context) => const LoginScreen(),
+          '/signup': (context) => const SignUpScreen(),
+          '/dashboard': (context) => const DashboardScreen(),
+          '/register-subjects': (context) => const SubjectRegistrationScreen(),
+          '/registration-success': (context) =>
+              const RegistrationSuccessScreen(),
+          '/registration-failed': (context) => const RegistrationFailedScreen(),
+          '/registered-subjects': (context) => const RegisteredSubjectsScreen(),
+          '/profile': (context) => const ProfileScreen(),
+          '/registrar-dashboard': (context) => const RegistrarDashboardScreen(),
+          '/pusat-adab-dashboard': (context) =>
+              const PusatAdabDashboardScreen(),
+          '/treasury-dashboard': (context) => const TreasuryDashboardScreen(),
+          '/curriculum-subjects': (context) =>
+              const CurriculumRegistrationScreen(),
+          '/registrar-curriculum-registration': (context) =>
+              const RegistrarCurriculumManagementScreen(),
+          '/registrar-curriculum-applications': (context) =>
+              const RegistrarCurriculumApplicationsScreen(),
+          '/tuition-fee': (context) => const TuitionFeeScreen(),
+          '/credit-claiming': (context) => const CreditClaimingScreen(),
+        },
+      ),
+    );
+  }
+}
