@@ -191,12 +191,36 @@ class SubjectService with ChangeNotifier {
     }
   }
 
+  Future<List<dynamic>> getSections(String subjectId) async {
+    try {
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/get_sections.php?subjectId=$subjectId',
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data['status'] == 'success') {
+          return data['sections'] ?? [];
+        }
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint('Error loading sections: $e');
+      return [];
+    }
+  }
+
   // ==================== Registration ====================
 
   /// Register student for a subject.
   Future<String?> registerForSubject(
-    String studentId,
-    SubjectModel subject,
+  String studentId,
+  SubjectModel subject,
+  int sectionId,
   ) async {
     setLoading(true);
     try {
@@ -206,6 +230,7 @@ class SubjectService with ChangeNotifier {
         body: json.encode({
           'studentId': studentId,
           'subjectId': subject.subjectId,
+          'sectionId': sectionId,
         }),
       );
 
@@ -436,6 +461,29 @@ class SubjectService with ChangeNotifier {
     } catch (e) {
       setLoading(false);
       return 'Connection error: $e';
+    }
+  }
+
+  Future<List<dynamic>> getLabs(int sectionId) async {
+    try {
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/get_labs.php?sectionId=$sectionId',
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data['status'] == 'success') {
+          return data['labs'] ?? [];
+        }
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint('Error loading labs: $e');
+      return [];
     }
   }
 }

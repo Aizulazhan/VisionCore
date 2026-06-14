@@ -591,7 +591,7 @@ class _CurriculumRegistrationScreenState
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: statusColor.withOpacity(0.14),
+                                    color: statusColor.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(

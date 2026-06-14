@@ -17,17 +17,61 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
+  List<dynamic> _sections = [];
+
+  int? _selectedSectionId;
+  dynamic _selectedSection;
+
+  List<dynamic> _labs = [];
+  dynamic _selectedLab;
+
+  bool _isLoadingSections = false;
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadSections(
+    BuildContext context,
+    String subjectId,
+  ) async {
+
+    setState(() {
+      _isLoadingSections = true;
+    });
+
+    final subService =
+        Provider.of<SubjectService>(
+          context,
+          listen: false,
+        );
+
+    final sections =
+        await subService.getSections(subjectId);
+
+    setState(() {
+      _sections = sections;
+      _isLoadingSections = false;
+    });
+  }
   void _showSubjectDetails(
     BuildContext context,
     SubjectModel subject,
     String studentId,
   ) {
+
+    _selectedSectionId = null;
+    _selectedSection = null;
+    _selectedLab = null;
+    _labs = [];
+
+    _loadSections(
+      context,
+      subject.subjectId,
+    );
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -101,7 +145,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF003D7C).withOpacity(0.08),
+                          color: const Color(0xFF003D7C).withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -120,24 +164,51 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                   const SizedBox(height: 16),
 
                   // Detail rows
-                  _buildDetailRow(
-                    Icons.person,
-                    'Lecturer In-Charge',
-                    subject.lecturer,
+                  DropdownButtonFormField<dynamic>(
+                    decoration: const InputDecoration(
+                      labelText: 'Select Section',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _sections.map((section) {
+                      return DropdownMenuItem<dynamic>(
+                        value: section,
+                        child: Text(section['section_name']),
+                      );
+                    }).toList(),
+                    onChanged: (value) async {
+
+                      setState(() {
+                        _selectedSection = value;
+                      });
+
+                      await _loadLabs(
+                        context,
+                        value['section_id'],
+                      );
+                    },
                   ),
+
                   const SizedBox(height: 16),
-                  _buildDetailRow(
-                    Icons.location_on,
-                    'Classroom Venue',
-                    subject.venue,
+
+                  DropdownButtonFormField<dynamic>(
+                    decoration: const InputDecoration(
+                      labelText: 'Select Lab',
+                      border: OutlineInputBorder(),
+                    ),
+                    value: _selectedLab,
+                    items: _labs.map((lab) {
+                      return DropdownMenuItem(
+                        value: lab,
+                        child: Text(lab['lab_name']),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedLab = value;
+                      });
+                    },
                   ),
-                  const SizedBox(height: 16),
-                  _buildDetailRow(
-                    Icons.schedule,
-                    'Class Schedule',
-                    subject.schedule,
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
                   // Slots Row
                   Row(
@@ -173,16 +244,81 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 32),
 
+                  if (_selectedSection != null && _selectedLab != null) ...[
+                    const SizedBox(height: 20),
+
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Lecture Session',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_selectedSection['lecture_schedule']),
+
+                          const SizedBox(height: 16),
+
+                          const Text(
+                            'Lab Session',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_selectedLab['lab_schedule'] ?? '-'),
+
+                          const SizedBox(height: 16),
+
+                          const Text(
+                            'Venue',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_selectedLab['venue']),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 24),
                   // Register Button
                   ElevatedButton(
                     onPressed: subject.availableSlot <= 0
                         ? null
                         : () {
-                            Navigator.pop(context); // close bottom sheet
-                            _confirmRegistration(context, subject, studentId);
+                            Navigator.pop(context);
+
+                            if (_selectedSection == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Please select a section first',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
+                            _confirmRegistration(
+                              context,
+                              subject,
+                              studentId,
+                              _selectedSection['section_id'],
+                            );
                           },
+
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF003D7C),
                       foregroundColor: Colors.white,
@@ -193,6 +329,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                       ),
                       elevation: 2,
                     ),
+
                     child: Text(
                       subject.availableSlot <= 0
                           ? 'FULLY REGISTERED'
@@ -246,6 +383,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     BuildContext context,
     SubjectModel subject,
     String studentId,
+    int sectionId,
   ) {
     showDialog(
       context: context,
@@ -287,7 +425,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context); // close dialog
-              _executeRegistration(context, subject, studentId);
+              _executeRegistration(context, subject, studentId,sectionId,);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF003D7C),
@@ -306,10 +444,34 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     );
   }
 
+  Future<void> _loadLabs(
+    BuildContext context,
+    int sectionId,
+  ) async {
+
+    final subService =
+        Provider.of<SubjectService>(
+          context,
+          listen: false,
+        );
+
+    print("SECTION ID = $sectionId");
+
+    final labs = await subService.getLabs(sectionId);
+
+    print("LABS = $labs");
+
+    setState(() {
+      _labs = labs;
+      _selectedLab = null;
+    });
+  }
+
   void _executeRegistration(
     BuildContext context,
     SubjectModel subject,
     String studentId,
+    int sectionId,
   ) async {
     // Show loading indicator
     showDialog(
@@ -321,7 +483,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     );
 
     final subService = Provider.of<SubjectService>(context, listen: false);
-    final error = await subService.registerForSubject(studentId, subject);
+    final error = await subService.registerForSubject(studentId, subject,sectionId,);
 
     if (mounted) {
       Navigator.pop(context); // Dismiss loading spinner
@@ -476,7 +638,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.withOpacity(0.08)),
+        side: BorderSide(color: Colors.grey.withValues(alpha: 0.08)),
       ),
       child: InkWell(
         onTap: () => _showSubjectDetails(context, subject, studentId),
@@ -496,7 +658,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00ACB8).withOpacity(0.12),
+                      color: const Color(0xFF00ACB8).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -514,7 +676,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: slotColor.withOpacity(0.12),
+                      color: slotColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(

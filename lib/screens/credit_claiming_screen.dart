@@ -195,10 +195,12 @@ class _CreditClaimingScreenState extends State<CreditClaimingScreen> {
                               ),
                               keyboardType: TextInputType.number,
                               validator: (val) {
-                                if (val == null || val.isEmpty)
+                                if (val == null || val.isEmpty) {
                                   return 'Required';
-                                if (int.tryParse(val) == null)
+                                }
+                                if (int.tryParse(val) == null) {
                                   return 'Must be a number';
+                                }
                                 return null;
                               },
                             ),

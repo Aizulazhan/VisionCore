@@ -164,7 +164,7 @@ class _RegistrarDashboardScreenState extends State<RegistrarDashboardScreen> {
                   subtitle,
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    color: textColor.withOpacity(0.75),
+                    color: textColor.withValues(alpha: 0.75),
                     height: 1.45,
                   ),
                 ),
