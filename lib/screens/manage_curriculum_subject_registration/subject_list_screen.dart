@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/subject.dart';
 import '../../services/auth_service.dart';
 import '../../services/registration_service.dart';
+import '../../services/subject_service.dart';
 
 class SubjectListScreen extends StatefulWidget {
   const SubjectListScreen({super.key});
@@ -18,13 +19,10 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
 
   List<dynamic> _sections = [];
 
-  int? _selectedSectionId;
   dynamic _selectedSection;
 
   List<dynamic> _labs = [];
   dynamic _selectedLab;
-
-  bool _isLoadingSections = false;
 
   @override
   void dispose() {
@@ -32,44 +30,26 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
     super.dispose();
   }
 
-  Future<void> _loadSections(
-    BuildContext context,
-    String subjectId,
-  ) async {
+  Future<void> _loadSections(BuildContext context, String subjectId) async {
+    final subService = Provider.of<SubjectService>(context, listen: false);
 
-    setState(() {
-      _isLoadingSections = true;
-    });
-
-    final subService =
-        Provider.of<SubjectService>(
-          context,
-          listen: false,
-        );
-
-    final sections =
-        await subService.getSections(subjectId);
+    final sections = await subService.getSections(subjectId);
 
     setState(() {
       _sections = sections;
-      _isLoadingSections = false;
     });
   }
+
   void _showSubjectDetails(
     BuildContext context,
     Subject subject,
     String studentId,
   ) {
-
-    _selectedSectionId = null;
     _selectedSection = null;
     _selectedLab = null;
     _labs = [];
 
-    _loadSections(
-      context,
-      subject.subjectId,
-    );
+    _loadSections(context, subject.subjectId);
 
     showModalBottomSheet(
       context: context,
@@ -178,15 +158,11 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                       );
                     }).toList(),
                     onChanged: (value) async {
-
                       setState(() {
                         _selectedSection = value;
                       });
 
-                      await _loadLabs(
-                        context,
-                        value['section_id'],
-                      );
+                      await _loadLabs(context, value['section_id']);
                     },
                   ),
 
@@ -197,7 +173,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                       labelText: 'Select Lab',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedLab,
+                    initialValue: _selectedLab,
                     items: _labs.map((lab) {
                       return DropdownMenuItem(
                         value: lab,
@@ -261,9 +237,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                         children: [
                           const Text(
                             'Lecture Session',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
                           Text(_selectedSection['lecture_schedule']),
@@ -272,9 +246,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
 
                           const Text(
                             'Lab Session',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
                           Text(_selectedLab['lab_schedule'] ?? '-'),
@@ -283,9 +255,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
 
                           const Text(
                             'Venue',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
                           Text(_selectedLab['venue']),
@@ -351,36 +321,6 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
     );
   }
 
-  Widget _buildDetailRow(IconData icon, String title, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: Colors.grey[500]),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.inter(fontSize: 12, color: Colors.grey[500]),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey[800],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   void _confirmRegistration(
     BuildContext context,
     Subject subject,
@@ -427,7 +367,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context); // close dialog
-              _executeRegistration(context, subject, studentId,sectionId,);
+              _executeRegistration(context, subject, studentId, sectionId);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF003D7C),
@@ -446,22 +386,14 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
     );
   }
 
-  Future<void> _loadLabs(
-    BuildContext context,
-    int sectionId,
-  ) async {
+  Future<void> _loadLabs(BuildContext context, int sectionId) async {
+    final subService = Provider.of<SubjectService>(context, listen: false);
 
-    final subService =
-        Provider.of<SubjectService>(
-          context,
-          listen: false,
-        );
-
-    print("SECTION ID = $sectionId");
+    debugPrint("SECTION ID = $sectionId");
 
     final labs = await subService.getLabs(sectionId);
 
-    print("LABS = $labs");
+    debugPrint("LABS = $labs");
 
     setState(() {
       _labs = labs;

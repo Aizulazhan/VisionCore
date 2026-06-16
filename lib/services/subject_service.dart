@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import '../models/subject.dart';
 import '../models/subject_model.dart';
 import '../models/registration.dart';
 import '../models/registration_model.dart';
 import '../models/user_model.dart';
 import 'registration_service.dart';
+import 'api_config.dart';
 
 /// Compatibility wrapper that exposes the legacy SubjectService API while
 /// delegating actual backend operations to RegistrationService.
@@ -167,6 +170,27 @@ class SubjectService extends ChangeNotifier {
       return [];
     } catch (e) {
       debugPrint('Error loading labs: $e');
+      return [];
+    }
+  }
+
+  Future<List<dynamic>> getSections(String subjectId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/get_sections.php?subjectId=$subjectId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data['status'] == 'success') {
+          return data['sections'] ?? [];
+        }
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint('Error loading sections: $e');
       return [];
     }
   }
