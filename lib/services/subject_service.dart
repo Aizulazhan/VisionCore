@@ -149,4 +149,25 @@ class SubjectService extends ChangeNotifier {
   ) {
     return registrations.map(_toRegistrationModel).toList();
   }
+
+  Future<List<dynamic>> getLabs(int sectionId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/get_labs.php?sectionId=$sectionId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data['status'] == 'success') {
+          return data['labs'] ?? [];
+        }
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint('Error loading labs: $e');
+      return [];
+    }
+  }
 }
