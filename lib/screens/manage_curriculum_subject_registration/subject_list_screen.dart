@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../models/subject_model.dart';
-import '../services/auth_service.dart';
-import '../services/subject_service.dart';
+import '../../models/subject.dart';
+import '../../services/auth_service.dart';
+import '../../services/registration_service.dart';
 
-class SubjectRegistrationScreen extends StatefulWidget {
-  const SubjectRegistrationScreen({super.key});
+class SubjectListScreen extends StatefulWidget {
+  const SubjectListScreen({super.key});
 
   @override
-  State<SubjectRegistrationScreen> createState() =>
-      _SubjectRegistrationScreenState();
+  State<SubjectListScreen> createState() => _SubjectListScreenState();
 }
 
-class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
+class _SubjectListScreenState extends State<SubjectListScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -58,7 +57,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
   }
   void _showSubjectDetails(
     BuildContext context,
-    SubjectModel subject,
+    Subject subject,
     String studentId,
   ) {
 
@@ -145,7 +144,10 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF003D7C).withValues(alpha: 0.08),
+                          color: const Color(
+                            0xFF003D7C,
+                          ).withValues(alpha: 0.08),
+
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -230,7 +232,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: slotColor.withOpacity(0.12),
+                          color: slotColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -381,7 +383,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
   void _confirmRegistration(
     BuildContext context,
-    SubjectModel subject,
+    Subject subject,
     String studentId,
     int sectionId,
   ) {
@@ -469,7 +471,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
   void _executeRegistration(
     BuildContext context,
-    SubjectModel subject,
+    Subject subject,
     String studentId,
     int sectionId,
   ) async {
@@ -482,33 +484,31 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
       ),
     );
 
-    final subService = Provider.of<SubjectService>(context, listen: false);
-    final error = await subService.registerForSubject(studentId, subject,sectionId,);
+    final subService = Provider.of<RegistrationService>(context, listen: false);
+    final error = await subService.registerForSubject(studentId, subject);
 
-    if (mounted) {
-      Navigator.pop(context); // Dismiss loading spinner
-      if (error == null) {
-        // Success
-        Navigator.pushReplacementNamed(
-          context,
-          '/registration-success',
-          arguments: subject,
-        );
-      } else {
-        // Failed
-        Navigator.pushReplacementNamed(
-          context,
-          '/registration-failed',
-          arguments: {'subject': subject, 'reason': error},
-        );
-      }
+    if (!context.mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.pop(); // Dismiss loading spinner
+    if (error == null) {
+      // Success
+      navigator.pushReplacementNamed(
+        '/registration-success',
+        arguments: subject,
+      );
+    } else {
+      // Failed
+      navigator.pushReplacementNamed(
+        '/registration-failed',
+        arguments: {'subject': subject, 'reason': error},
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<AuthService>(context).currentUser;
-    final subService = Provider.of<SubjectService>(context);
+    final subService = Provider.of<RegistrationService>(context);
 
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -570,7 +570,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
           // Subjects Stream list
           Expanded(
-            child: StreamBuilder<List<SubjectModel>>(
+            child: StreamBuilder<List<Subject>>(
               stream: subService.getAvailableSubjectsStream(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -623,7 +623,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
   Widget _buildSubjectCard(
     BuildContext context,
-    SubjectModel subject,
+    Subject subject,
     String studentId,
   ) {
     Color slotColor = Colors.green[700]!;

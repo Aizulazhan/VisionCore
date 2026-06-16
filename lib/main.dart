@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'services/auth_service.dart';
+import 'services/registration_service.dart';
 import 'services/subject_service.dart';
 import 'services/application_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/subject_registration_screen.dart';
-import 'screens/registration_success_screen.dart';
-import 'screens/registration_failed_screen.dart';
+import 'screens/manage_curriculum_subject_registration/home_dashboard_screen.dart';
+import 'screens/manage_curriculum_subject_registration/subject_list_screen.dart';
+import 'screens/manage_curriculum_subject_registration/reg_success_screen.dart';
+import 'screens/manage_curriculum_subject_registration/reg_failed_screen.dart';
 import 'screens/registered_subjects_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/registrar_dashboard_screen.dart';
+import 'screens/manage_curriculum_subject_registration/registrar_dashboard.dart';
 import 'screens/pusat_adab_dashboard_screen.dart';
 import 'screens/treasury_dashboard_screen.dart';
 import 'screens/curriculum_registration_screen.dart';
@@ -35,7 +36,13 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService(isMockMode: false)),
         ChangeNotifierProvider(
-          create: (_) => SubjectService(isMockMode: false),
+          create: (_) => RegistrationService(isMockMode: false),
+        ),
+        ChangeNotifierProxyProvider<RegistrationService, SubjectService>(
+          create: (context) =>
+              SubjectService(context.read<RegistrationService>()),
+          update: (_, registrationService, subjectService) =>
+              subjectService!..updateRegistrationService(registrationService),
         ),
         ChangeNotifierProvider(create: (_) => ApplicationService()),
       ],
@@ -77,11 +84,12 @@ class MyApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/signup': (context) => const SignUpScreen(),
-          '/dashboard': (context) => const DashboardScreen(),
-          '/register-subjects': (context) => const SubjectRegistrationScreen(),
-          '/registration-success': (context) =>
-              const RegistrationSuccessScreen(),
-          '/registration-failed': (context) => const RegistrationFailedScreen(),
+          '/dashboard': (context) => const HomeDashboardScreen(),
+          '/home-dashboard': (context) => const HomeDashboardScreen(),
+          '/register-subjects': (context) => const SubjectListScreen(),
+          '/subject-list': (context) => const SubjectListScreen(),
+          '/registration-success': (context) => const RegSuccessScreen(),
+          '/registration-failed': (context) => const RegFailedScreen(),
           '/registered-subjects': (context) => const RegisteredSubjectsScreen(),
           '/profile': (context) => const ProfileScreen(),
           '/registrar-dashboard': (context) => const RegistrarDashboardScreen(),
