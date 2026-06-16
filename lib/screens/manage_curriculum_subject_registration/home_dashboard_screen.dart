@@ -2,17 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../services/auth_service.dart';
-import '../services/subject_service.dart';
+import '../../models/registration.dart';
+import '../../services/auth_service.dart';
+import '../../services/registration_service.dart';
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+class HomeDashboardScreen extends StatefulWidget {
+  const HomeDashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<HomeDashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen>
+class _DashboardScreenState extends State<HomeDashboardScreen>
     with TickerProviderStateMixin {
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
@@ -63,7 +64,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       Future.delayed(const Duration(milliseconds: 350), () {
         if (mounted) _cardsController.forward();
       });
-      Provider.of<SubjectService>(context, listen: false).seedInitialSubjects();
+      Provider.of<RegistrationService>(
+        context,
+        listen: false,
+      ).seedInitialSubjects();
     });
   }
 
@@ -721,8 +725,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 opacity: _cardsFade,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: StreamBuilder(
-                    stream: Provider.of<SubjectService>(
+                  child: StreamBuilder<List<Registration>>(
+                    stream: Provider.of<RegistrationService>(
                       context,
                       listen: false,
                     ).getRegisteredSubjectsStream(user.uid),
@@ -732,7 +736,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       if (snapshot.hasData && snapshot.data != null) {
                         coursesCount = snapshot.data!.length;
                         for (var r in snapshot.data!) {
-                          totalCredits += r.creditHour;
+                          totalCredits += r.creditHours;
                         }
                       }
                       return Row(

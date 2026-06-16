@@ -57,11 +57,10 @@ class _RegistrarCurriculumManagementScreenState
     super.dispose();
   }
 
-  void _addCurriculumOffering() {
+  Future<void> _addCurriculumOffering() async {
     if (!_formKey.currentState!.validate()) return;
 
     final subjectService = Provider.of<SubjectService>(context, listen: false);
-    final localContext = context;
 
     final subject = SubjectModel(
       subjectId: '',
@@ -75,34 +74,33 @@ class _RegistrarCurriculumManagementScreenState
       status: 'active',
     );
 
-    // Persist to backend
-    subjectService.addSubject(subject, type: 'curriculum').then((error) {
-      if (error == null) {
-        _codeController.clear();
-        _nameController.clear();
-        _lecturerController.clear();
-        _venueController.clear();
-        _scheduleController.clear();
-        _creditsController.text = '2';
-        _slotsController.text = '10';
+    final error = await subjectService.addSubject(subject, type: 'curriculum');
 
-        if (!mounted) return;
-        ScaffoldMessenger.of(localContext).showSnackBar(
-          SnackBar(
-            content: Text('Curriculum offering saved to database.'),
-            backgroundColor: const Color(0xFF00ACB8),
-          ),
-        );
-      } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(localContext).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save: $error'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    });
+    if (!mounted) return;
+
+    if (error == null) {
+      _codeController.clear();
+      _nameController.clear();
+      _lecturerController.clear();
+      _venueController.clear();
+      _scheduleController.clear();
+      _creditsController.text = '2';
+      _slotsController.text = '10';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Curriculum offering saved to database.'),
+          backgroundColor: const Color(0xFF00ACB8),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save: $error'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -218,7 +216,9 @@ class _RegistrarCurriculumManagementScreenState
                         Expanded(
                           child: GestureDetector(
                             onTap: () async {
+                              if (!mounted) return;
                               final localContext = context;
+
                               // Pick date
                               final date = await showDatePicker(
                                 context: localContext,
@@ -231,15 +231,19 @@ class _RegistrarCurriculumManagementScreenState
                                 initialDate: DateTime.now(),
                               );
                               if (date == null) return;
-                              if (!mounted) return;
+                              if (!localContext.mounted) return;
 
                               // Pick start time
+                              if (!localContext.mounted) return;
                               final start = await showTimePicker(
                                 context: localContext,
-                                initialTime: TimeOfDay(hour: 9, minute: 0),
+                                initialTime: const TimeOfDay(
+                                  hour: 9,
+                                  minute: 0,
+                                ),
                               );
                               if (start == null) return;
-                              if (!mounted) return;
+                              if (!localContext.mounted) return;
 
                               // Pick end time
                               final end = await showTimePicker(
@@ -250,7 +254,7 @@ class _RegistrarCurriculumManagementScreenState
                                 ),
                               );
                               if (end == null) return;
-                              if (!mounted) return;
+                              if (!localContext.mounted) return;
 
                               final startDt = DateTime(
                                 date.year,

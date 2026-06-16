@@ -5,6 +5,7 @@ import 'package:firstproject/models/user_model.dart';
 import 'package:firstproject/models/subject_model.dart';
 import 'package:firstproject/models/registration_model.dart';
 import 'package:firstproject/services/auth_service.dart';
+import 'package:firstproject/services/registration_service.dart';
 import 'package:firstproject/services/subject_service.dart';
 import 'package:firstproject/screens/login_screen.dart';
 
@@ -60,6 +61,9 @@ class FakeSubjectService extends ChangeNotifier implements SubjectService {
 
   @override
   void setLoading(bool loading) {}
+
+  @override
+  void updateRegistrationService(RegistrationService newService) {}
 
   @override
   Stream<List<SubjectModel>> getAvailableSubjectsStream() {

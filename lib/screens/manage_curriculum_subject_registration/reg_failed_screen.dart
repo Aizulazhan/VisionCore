@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/subject_model.dart';
+import '../../models/subject.dart';
 
-class RegistrationFailedScreen extends StatelessWidget {
-  const RegistrationFailedScreen({super.key});
+class RegFailedScreen extends StatelessWidget {
+  const RegFailedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     // Subject and reason are passed as a Map argument.
     final args =
         ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    final subject = args['subject'] as SubjectModel;
+    final subject = args['subject'] as Subject;
     final reason = args['reason'] as String;
 
     return Scaffold(

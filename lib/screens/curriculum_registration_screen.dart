@@ -64,14 +64,19 @@ class _CurriculumRegistrationScreenState
   }
 
   Future<void> _registerCoCurriculum(SubjectModel subject) async {
-    final auth = Provider.of<AuthService>(context, listen: false);
-    final appService = Provider.of<ApplicationService>(context, listen: false);
+    final localContext = context;
+    final auth = Provider.of<AuthService>(localContext, listen: false);
+    final appService = Provider.of<ApplicationService>(
+      localContext,
+      listen: false,
+    );
     final user = auth.currentUser;
 
     if (user == null) return;
 
     if (subject.creditHour > maxCurriculumCredits) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         SnackBar(
           content: Text(
             'Cannot register ${subject.subjectCode}: max $maxCurriculumCredits credits.',
@@ -83,7 +88,8 @@ class _CurriculumRegistrationScreenState
     }
 
     if (subject.availableSlot <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         const SnackBar(
           content: Text('Failed: Subject is fully registered.'),
           backgroundColor: Colors.red,
@@ -93,7 +99,7 @@ class _CurriculumRegistrationScreenState
     }
 
     final confirm = await showDialog<bool>(
-      context: context,
+      context: localContext,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Confirm Registration'),
@@ -125,16 +131,20 @@ class _CurriculumRegistrationScreenState
       credits: subject.creditHour,
     );
 
+    if (!mounted) return;
+
     if (error == null) {
       await _loadMyCurriculumApplications();
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!localContext.mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         const SnackBar(
           content: Text('Application submitted to registrar.'),
           backgroundColor: Color(0xFF00ACB8),
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!localContext.mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         SnackBar(
           content: Text('Failed to submit: $error'),
           backgroundColor: Colors.red,
@@ -168,19 +178,24 @@ class _CurriculumRegistrationScreenState
     );
 
     if (confirmed != true) return;
+    if (!mounted) return;
 
     final appService = Provider.of<ApplicationService>(context, listen: false);
     final error = await appService.dropCurriculumApplication(app.applicationId);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+
     if (error == null) {
       await _loadMyCurriculumApplications();
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Dropped ${app.itemCode} successfully.'),
           backgroundColor: Colors.orange[700],
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Failed to drop: $error'),
           backgroundColor: Colors.red,
@@ -591,7 +606,7 @@ class _CurriculumRegistrationScreenState
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: statusColor.withOpacity(0.14),
+                                    color: statusColor.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(

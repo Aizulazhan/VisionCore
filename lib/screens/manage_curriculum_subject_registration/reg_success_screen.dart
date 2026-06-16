@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/subject_model.dart';
+import '../../models/subject.dart';
 
-class RegistrationSuccessScreen extends StatelessWidget {
-  const RegistrationSuccessScreen({super.key});
+class RegSuccessScreen extends StatelessWidget {
+  const RegSuccessScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     // Subject model is passed as an argument during navigation.
-    final subject = ModalRoute.of(context)!.settings.arguments as SubjectModel;
+    final subject = ModalRoute.of(context)!.settings.arguments as Subject;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
