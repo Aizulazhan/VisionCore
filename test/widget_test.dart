@@ -120,6 +120,12 @@ class FakeSubjectService extends ChangeNotifier implements SubjectService {
 
   @override
   Future<String?> updateStudentFees(String uid, String status) async => null;
+
+  @override
+  Future<List<dynamic>> getLabs(int sectionId) async => [];
+
+  @override
+  Future<List<dynamic>> getSections(String subjectId) async => [];
 }
 
 void main() {
