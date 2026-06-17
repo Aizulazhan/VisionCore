@@ -33,7 +33,7 @@ class NotificationModel {
     );
   }
 
-  factory NotificationModel.fromMap(Map<String, dynamic> map, String id) {
+  factory NotificationModel.fromMap(Map<String, dynamic> map, {String? id}) {
     DateTime parsedDate;
     if (map['createdAt'] is String) {
       parsedDate = DateTime.tryParse(map['createdAt']) ?? DateTime.now();
@@ -44,7 +44,7 @@ class NotificationModel {
     }
 
     return NotificationModel(
-      id: id,
+      id: id ?? map['id']?.toString() ?? '',
       title: map['title'] ?? '',
       body: map['body'] ?? '',
       type: map['type'] ?? 'info',
@@ -55,6 +55,7 @@ class NotificationModel {
 
   Map<String, dynamic> toMap() {
     return {
+      'id': id,
       'title': title,
       'body': body,
       'type': type,

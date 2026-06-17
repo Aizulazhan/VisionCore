@@ -251,7 +251,7 @@ class _CurriculumRegistrationScreenState
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          '${app.itemCode} Details',
+          'Subject Details',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
             color: const Color(0xFF003D7C),
@@ -265,82 +265,64 @@ class _CurriculumRegistrationScreenState
               app.itemName,
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontSize: 16,
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Class Code: ${app.itemCode}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            const SizedBox(height: 16),
+            _buildDetailRow(
+              'Venue',
+              app.venue != null && app.venue!.isNotEmpty ? app.venue! : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'CATS: ${app.credits}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            _buildDetailRow(
+              'Date / Time',
+              app.schedule != null && app.schedule!.isNotEmpty
+                  ? app.schedule!
+                  : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Status: ${app.status[0].toUpperCase()}${app.status.substring(1)}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            _buildDetailRow(
+              'Instructor',
+              app.lecturer != null && app.lecturer!.isNotEmpty
+                  ? app.lecturer!
+                  : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Applied: ${app.applicationDate.toString().split(' ')[0]}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
-            ),
-            if ((app.lecturer?.isNotEmpty ?? false) ||
-                (app.venue?.isNotEmpty ?? false) ||
-                (app.schedule?.isNotEmpty ?? false)) ...[
-              const SizedBox(height: 10),
-              if (app.lecturer?.isNotEmpty ?? false)
-                Text(
-                  'Lecturer: ${app.lecturer}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              if (app.venue?.isNotEmpty ?? false)
-                Text(
-                  'Venue: ${app.venue}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              if (app.schedule?.isNotEmpty ?? false)
-                Text(
-                  'Schedule: ${app.schedule}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-            ],
-            if (app.approvalDate != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Approved: ${app.approvalDate!.toString().split(' ')[0]}',
-                style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
-              ),
-            ],
-            if (app.approvalNotes != null && app.approvalNotes!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text(
-                  'Notes: ${app.approvalNotes}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              ),
+            _buildDetailRow('CATS', '${app.credits}'),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 90,
+            child: Text(
+              '$label:',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF003D7C),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: Colors.grey[700],
+                height: 1.45,
+              ),
+            ),
           ),
         ],
       ),
