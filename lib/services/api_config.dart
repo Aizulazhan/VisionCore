@@ -12,7 +12,7 @@ class ApiConfig {
     
     try {
       if (Platform.isAndroid) {
-        return 'http://10.0.2.2/VisionCore/backend';
+        return 'http://10.115.41.6/VisionCore/backend';
       }
     } catch (_) {
       // Platform check can throw on some platforms (like web compilation mismatch)
@@ -21,3 +21,5 @@ class ApiConfig {
     return 'http://localhost/VisionCore/backend';
   }
 }
+
+
