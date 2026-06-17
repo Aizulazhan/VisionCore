@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../models/subject.dart';
 import '../../services/auth_service.dart';
 import '../../services/registration_service.dart';
-import '../../services/subject_service.dart';
 
 class SubjectListScreen extends StatefulWidget {
   const SubjectListScreen({super.key});
@@ -17,424 +16,14 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
-  List<dynamic> _sections = [];
-
-  dynamic _selectedSection;
-
-  List<dynamic> _labs = [];
-  dynamic _selectedLab;
-
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadSections(BuildContext context, String subjectId) async {
-    final subService = Provider.of<SubjectService>(context, listen: false);
-
-    final sections = await subService.getSections(subjectId);
-
-    setState(() {
-      _sections = sections;
-    });
-  }
-
-  void _showSubjectDetails(
-    BuildContext context,
-    Subject subject,
-    String studentId,
-  ) {
-    _selectedSection = null;
-    _selectedLab = null;
-    _labs = [];
-
-    _loadSections(context, subject.subjectId);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        // Color-coded slot alert
-        Color slotColor = Colors.green[700]!;
-        if (subject.availableSlot <= 0) {
-          slotColor = Colors.red[700]!;
-        } else if (subject.availableSlot <= 5) {
-          slotColor = Colors.orange[700]!;
-        }
-
-        return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          maxChildSize: 0.85,
-          minChildSize: 0.45,
-          expand: false,
-          builder: (context, scrollController) {
-            return SingleChildScrollView(
-              controller: scrollController,
-              padding: const EdgeInsets.all(28.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 50,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Title and Code
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              subject.subjectName,
-                              style: GoogleFonts.outfit(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF003D7C),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              subject.subjectCode,
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                color: const Color(0xFF00ACB8),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFF003D7C,
-                          ).withValues(alpha: 0.08),
-
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${subject.creditHour} Credits',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF003D7C),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Divider(),
-                  const SizedBox(height: 16),
-
-                  // Detail rows
-                  DropdownButtonFormField<dynamic>(
-                    decoration: const InputDecoration(
-                      labelText: 'Select Section',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _sections.map((section) {
-                      return DropdownMenuItem<dynamic>(
-                        value: section,
-                        child: Text(section['section_name']),
-                      );
-                    }).toList(),
-                    onChanged: (value) async {
-                      setState(() {
-                        _selectedSection = value;
-                      });
-
-                      await _loadLabs(context, value['section_id']);
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<dynamic>(
-                    decoration: const InputDecoration(
-                      labelText: 'Select Lab',
-                      border: OutlineInputBorder(),
-                    ),
-                    initialValue: _selectedLab,
-                    items: _labs.map((lab) {
-                      return DropdownMenuItem(
-                        value: lab,
-                        child: Text(lab['lab_name']),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedLab = value;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Slots Row
-                  Row(
-                    children: [
-                      const Icon(Icons.people_outline, color: Colors.grey),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Available Seats',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: slotColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${subject.availableSlot} Slots left',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.bold,
-                            color: slotColor,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  if (_selectedSection != null && _selectedLab != null) ...[
-                    const SizedBox(height: 20),
-
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Lecture Session',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(_selectedSection['lecture_schedule']),
-
-                          const SizedBox(height: 16),
-
-                          const Text(
-                            'Lab Session',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(_selectedLab['lab_schedule'] ?? '-'),
-
-                          const SizedBox(height: 16),
-
-                          const Text(
-                            'Venue',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(_selectedLab['venue']),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 24),
-                  // Register Button
-                  ElevatedButton(
-                    onPressed: subject.availableSlot <= 0
-                        ? null
-                        : () {
-                            Navigator.pop(context);
-
-                            if (_selectedSection == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Please select a section first',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-
-                            _confirmRegistration(
-                              context,
-                              subject,
-                              studentId,
-                              _selectedSection['section_id'],
-                            );
-                          },
-
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF003D7C),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey[300],
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 2,
-                    ),
-
-                    child: Text(
-                      subject.availableSlot <= 0
-                          ? 'FULLY REGISTERED'
-                          : 'ENROLL IN SUBJECT',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _confirmRegistration(
-    BuildContext context,
-    Subject subject,
-    String studentId,
-    int sectionId,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Confirm Subject Registration',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-        ),
-        content: RichText(
-          text: TextSpan(
-            style: GoogleFonts.inter(color: Colors.black87, fontSize: 14),
-            children: [
-              const TextSpan(text: 'Are you sure you want to register for '),
-              TextSpan(
-                text: '${subject.subjectName} (${subject.subjectCode})',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF003D7C),
-                ),
-              ),
-              const TextSpan(text: '?\n\nThis will consume '),
-              TextSpan(
-                text: '${subject.creditHour} credits',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const TextSpan(text: ' of your total limit.'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.outfit(color: Colors.grey[600]),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context); // close dialog
-              _executeRegistration(context, subject, studentId, sectionId);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF003D7C),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Text(
-              'Register',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _loadLabs(BuildContext context, int sectionId) async {
-    final subService = Provider.of<SubjectService>(context, listen: false);
-
-    debugPrint("SECTION ID = $sectionId");
-
-    final labs = await subService.getLabs(sectionId);
-
-    debugPrint("LABS = $labs");
-
-    setState(() {
-      _labs = labs;
-      _selectedLab = null;
-    });
-  }
-
-  void _executeRegistration(
-    BuildContext context,
-    Subject subject,
-    String studentId,
-    int sectionId,
-  ) async {
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(color: Color(0xFF003D7C)),
-      ),
-    );
-
-    final subService = Provider.of<RegistrationService>(context, listen: false);
-    final error = await subService.registerForSubject(studentId, subject);
-
-    if (!context.mounted) return;
-    final navigator = Navigator.of(context);
-    navigator.pop(); // Dismiss loading spinner
-    if (error == null) {
-      // Success
-      navigator.pushReplacementNamed(
-        '/registration-success',
-        arguments: {'subject': subject, 'isCurriculum': false},
-      );
-    } else {
-      // Failed
-      navigator.pushReplacementNamed(
-        '/registration-failed',
-        arguments: {'subject': subject, 'reason': error},
-      );
-    }
+  void _showSubjectDetails(BuildContext context, Subject subject) {
+    Navigator.pushNamed(context, '/subject-detail', arguments: subject);
   }
 
   @override
@@ -462,7 +51,6 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
       ),
       body: Column(
         children: [
-          // Search Banner Container
           Container(
             padding: const EdgeInsets.all(16.0),
             color: const Color(0xFF003D7C),
@@ -499,8 +87,6 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
               ),
             ),
           ),
-
-          // Subjects Stream list
           Expanded(
             child: StreamBuilder<List<Subject>>(
               stream: subService.getAvailableSubjectsStream(),
@@ -510,6 +96,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                     child: CircularProgressIndicator(color: Color(0xFF003D7C)),
                   );
                 }
+
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return Center(
                     child: Text(
@@ -519,10 +106,8 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                   );
                 }
 
-                // Filter items and exclude co-curriculum codes (UQU...)
                 final list = snapshot.data!.where((s) {
                   final codeUp = s.subjectCode.toUpperCase();
-                  // Exclude curriculum offerings identified by code prefix 'UQU'
                   if (codeUp.startsWith('UQU')) return false;
                   return s.subjectCode.toLowerCase().contains(_searchQuery) ||
                       s.subjectName.toLowerCase().contains(_searchQuery);
@@ -541,8 +126,8 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                   padding: const EdgeInsets.all(16.0),
                   itemCount: list.length,
                   itemBuilder: (context, index) {
-                    final sub = list[index];
-                    return _buildSubjectCard(context, sub, user.uid);
+                    final subject = list[index];
+                    return _buildSubjectCard(context, subject);
                   },
                 );
               },
@@ -553,11 +138,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
     );
   }
 
-  Widget _buildSubjectCard(
-    BuildContext context,
-    Subject subject,
-    String studentId,
-  ) {
+  Widget _buildSubjectCard(BuildContext context, Subject subject) {
     Color slotColor = Colors.green[700]!;
     if (subject.availableSlot <= 0) {
       slotColor = Colors.red[700]!;
@@ -573,14 +154,13 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
         side: BorderSide(color: Colors.grey.withValues(alpha: 0.08)),
       ),
       child: InkWell(
-        onTap: () => _showSubjectDetails(context, subject, studentId),
+        onTap: () => _showSubjectDetails(context, subject),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Code & Slots tag
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -625,8 +205,6 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-
-              // Title
               Text(
                 subject.subjectName,
                 style: GoogleFonts.outfit(
@@ -636,8 +214,6 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-
-              // Details snippet
               Row(
                 children: [
                   Icon(Icons.schedule, size: 14, color: Colors.grey[500]),

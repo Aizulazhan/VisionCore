@@ -20,7 +20,8 @@ import 'screens/treasury_dashboard_screen.dart';
 import 'screens/curriculum_registration_screen.dart';
 import 'screens/registrar_curriculum_management_screen.dart';
 import 'screens/registrar_curriculum_applications_screen.dart';
-import 'screens/notifications_screen.dart';
+import 'screens/manage_curriculum_subject_registration/notifications_screen.dart';
+import 'screens/manage_curriculum_subject_registration/subject_details_screen.dart';
 import 'screens/tuition_fee_screen.dart';
 import 'screens/credit_claiming_screen.dart';
 
@@ -106,6 +107,7 @@ class MyApp extends StatelessWidget {
           '/registrar-curriculum-applications': (context) =>
               const RegistrarCurriculumApplicationsScreen(),
           '/notification': (context) => const NotificationsScreen(),
+          '/subject-detail': (context) => const SubjectDetailsScreen(),
           '/tuition-fee': (context) => const TuitionFeeScreen(),
           '/credit-claiming': (context) => const CreditClaimingScreen(),
         },
