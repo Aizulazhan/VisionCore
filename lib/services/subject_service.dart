@@ -221,7 +221,8 @@ class SubjectService with ChangeNotifier {
   String studentId,
   SubjectModel subject,
   int sectionId,
-  ) async {
+  int labId,
+) async {
     setLoading(true);
     try {
       final response = await http.post(
@@ -231,6 +232,7 @@ class SubjectService with ChangeNotifier {
           'studentId': studentId,
           'subjectId': subject.subjectId,
           'sectionId': sectionId,
+          'labId': labId,
         }),
       );
 

@@ -18,12 +18,12 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
   String _searchQuery = '';
 
   List<dynamic> _sections = [];
-
   int? _selectedSectionId;
-  dynamic _selectedSection;
+  Map<String, dynamic>? _selectedSection;
 
   List<dynamic> _labs = [];
-  dynamic _selectedLab;
+  int? _selectedLabId;
+  Map<String, dynamic>? _selectedLab;
 
   bool _isLoadingSections = false;
 
@@ -64,7 +64,11 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
     _selectedSectionId = null;
     _selectedSection = null;
+
+    _selectedLabId = null;
     _selectedLab = null;
+
+    _sections = [];
     _labs = [];
 
     _loadSections(
@@ -75,9 +79,6 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
       builder: (context) {
         // Color-coded slot alert
         Color slotColor = Colors.green[700]!;
@@ -164,47 +165,63 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                   const SizedBox(height: 16),
 
                   // Detail rows
-                  DropdownButtonFormField<dynamic>(
+                  DropdownButtonFormField<int>(
+                    value: _selectedSectionId,
                     decoration: const InputDecoration(
                       labelText: 'Select Section',
                       border: OutlineInputBorder(),
                     ),
-                    items: _sections.map((section) {
-                      return DropdownMenuItem<dynamic>(
-                        value: section,
+                    items: _sections.map<DropdownMenuItem<int>>((section) {
+                      return DropdownMenuItem<int>(
+                        value: section['section_id'],
                         child: Text(section['section_name']),
                       );
                     }).toList(),
                     onChanged: (value) async {
 
+                      if (value == null) return;
+
+                      final selected = _sections.firstWhere(
+                        (s) => s['section_id'] == value,
+                      );
+
                       setState(() {
-                        _selectedSection = value;
+                        _selectedSectionId = value;
+                        _selectedSection = selected;
+
+                        _selectedLabId = null;
+                        _selectedLab = null;
+                        _labs = [];
                       });
 
-                      await _loadLabs(
-                        context,
-                        value['section_id'],
-                      );
+                      await _loadLabs(context, value);
                     },
                   ),
+                  const SizedBox(height: 20),
 
-                  const SizedBox(height: 16),
-
-                  DropdownButtonFormField<dynamic>(
+                  DropdownButtonFormField<int>(
+                    value: _selectedLabId,
                     decoration: const InputDecoration(
                       labelText: 'Select Lab',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedLab,
-                    items: _labs.map((lab) {
-                      return DropdownMenuItem(
-                        value: lab,
+                    items: _labs.map<DropdownMenuItem<int>>((lab) {
+                      return DropdownMenuItem<int>(
+                        value: lab['lab_id'],
                         child: Text(lab['lab_name']),
                       );
                     }).toList(),
                     onChanged: (value) {
+
+                      if (value == null) return;
+
+                      final selectedLab = _labs.firstWhere(
+                        (lab) => lab['lab_id'] == value,
+                      );
+
                       setState(() {
-                        _selectedLab = value;
+                        _selectedLabId = value;
+                        _selectedLab = selectedLab;
                       });
                     },
                   ),
@@ -230,7 +247,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: slotColor.withOpacity(0.12),
+                          color: slotColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -264,7 +281,11 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(_selectedSection['lecture_schedule']),
+                          Text(
+                            _selectedLab?['venue'] ??
+                            _selectedSection?['lab_venue'] ??
+                            '-',
+                          ),
 
                           const SizedBox(height: 16),
 
@@ -275,7 +296,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(_selectedLab['lab_schedule'] ?? '-'),
+                          Text(_selectedLab?['lab_schedule'] ?? '-'),
 
                           const SizedBox(height: 16),
 
@@ -286,7 +307,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(_selectedLab['venue']),
+                          Text(_selectedLab?['venue']),
                         ],
                       ),
                     ),
@@ -311,11 +332,19 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                               return;
                             }
 
+                            if (_selectedLab == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please select a lab'),
+                                ),
+                              );
+                              return;
+                            }
                             _confirmRegistration(
                               context,
                               subject,
                               studentId,
-                              _selectedSection['section_id'],
+                              _selectedSection?['section_id'],
                             );
                           },
 
@@ -425,7 +454,13 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context); // close dialog
-              _executeRegistration(context, subject, studentId,sectionId,);
+              _executeRegistration(
+                context,
+                subject,
+                studentId,
+                sectionId,
+                _selectedLab?['lab_id'],
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF003D7C),
@@ -463,6 +498,8 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
     setState(() {
       _labs = labs;
+
+      _selectedLabId = null;
       _selectedLab = null;
     });
   }
@@ -472,6 +509,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     SubjectModel subject,
     String studentId,
     int sectionId,
+    int labId,
   ) async {
     // Show loading indicator
     showDialog(
@@ -483,7 +521,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
     );
 
     final subService = Provider.of<SubjectService>(context, listen: false);
-    final error = await subService.registerForSubject(studentId, subject,sectionId,);
+    final error = await subService.registerForSubject(studentId, subject,sectionId,labId,);
 
     if (mounted) {
       Navigator.pop(context); // Dismiss loading spinner

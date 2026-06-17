@@ -23,6 +23,7 @@ if (
 $studentId = $data['studentId'];
 $subjectId = $data['subjectId'];
 $sectionId = $data['sectionId'];
+$labId = $data['labId'];
 
 try {
 
@@ -302,6 +303,7 @@ try {
             studentId,
             subjectId,
             sectionId,
+            labId,
             subjectCode,
             subjectName,
             creditHour,
@@ -319,6 +321,7 @@ try {
         $studentId,
         $subjectId,
         $sectionId,
+        $labId,
         $subject['subjectCode'],
         $subject['subjectName'],
         $newCreditHour,
@@ -329,6 +332,14 @@ try {
     // Commit
     // =====================================================
 
+    $stmt = $pdo->prepare("
+    UPDATE labs
+    SET registered_count = registered_count + 1
+    WHERE lab_id = ?
+    ");
+
+    $stmt->execute([$labId]);
+    
     $pdo->commit();
 
     echo json_encode([
