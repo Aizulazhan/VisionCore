@@ -1,14 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/subject.dart';
+import '../../utils/credit_utils.dart';
 
 class RegSuccessScreen extends StatelessWidget {
   const RegSuccessScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Subject model is passed as an argument during navigation.
-    final subject = ModalRoute.of(context)!.settings.arguments as Subject;
+    // Arguments can be either a Subject/SubjectModel instance, or a Map {
+    //   'subject': <instance>, 'isCurriculum': true|false
+    // }
+    final args = ModalRoute.of(context)!.settings.arguments;
+    final bool isCurriculum = args is Map && args['isCurriculum'] == true;
+    final dynamic subject = args is Map ? args['subject'] : args;
+
+    // Helper to safely read fields from either model or map
+
+    String code = '';
+    String name = '';
+    String lecturer = '';
+    String venue = '';
+    String schedule = '';
+    String credits = '';
+    try {
+      code = subject is Map
+          ? (subject['subjectCode'] ?? '')
+          : (subject.subjectCode ?? '');
+    } catch (_) {}
+    try {
+      name = subject is Map
+          ? (subject['subjectName'] ?? '')
+          : (subject.subjectName ?? '');
+    } catch (_) {}
+    try {
+      lecturer = subject is Map
+          ? (subject['lecturer'] ?? '')
+          : (subject.lecturer ?? '');
+    } catch (_) {}
+    try {
+      venue = subject is Map ? (subject['venue'] ?? '') : (subject.venue ?? '');
+    } catch (_) {}
+    try {
+      schedule = subject is Map
+          ? (subject['schedule'] ?? '')
+          : (subject.schedule ?? '');
+    } catch (_) {}
+    try {
+      credits = formatCATS(
+        subject is Map ? subject['creditHour'] : subject.creditHour,
+      );
+    } catch (_) {}
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -37,17 +78,23 @@ class RegSuccessScreen extends StatelessWidget {
 
                 // Success Message Header
                 Text(
-                  'Registration Successful!',
+                  isCurriculum
+                      ? 'Application Submitted'
+                      : 'Registration Successful!',
                   style: GoogleFonts.outfit(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF003D7C),
+                    color: isCurriculum
+                        ? const Color(0xFF00695C)
+                        : const Color(0xFF003D7C),
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your course registration has been recorded.',
+                  isCurriculum
+                      ? 'Your application has been submitted to the registrar.'
+                      : 'Your course registration has been recorded.',
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     color: Colors.grey[600],
@@ -81,7 +128,7 @@ class RegSuccessScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            subject.subjectCode,
+                            code,
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -89,7 +136,7 @@ class RegSuccessScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${subject.creditHour} Credits',
+                            credits.isNotEmpty ? '$credits CATS' : '',
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF003D7C),
@@ -99,7 +146,7 @@ class RegSuccessScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        subject.subjectName,
+                        name,
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -110,19 +157,15 @@ class RegSuccessScreen extends StatelessWidget {
                       _buildDetailRow(
                         Icons.person_outline,
                         'Lecturer',
-                        subject.lecturer,
+                        lecturer,
                       ),
                       const SizedBox(height: 12),
-                      _buildDetailRow(
-                        Icons.place_outlined,
-                        'Venue',
-                        subject.venue,
-                      ),
+                      _buildDetailRow(Icons.place_outlined, 'Venue', venue),
                       const SizedBox(height: 12),
                       _buildDetailRow(
                         Icons.schedule_outlined,
                         'Schedule',
-                        subject.schedule,
+                        schedule,
                       ),
                     ],
                   ),
@@ -132,8 +175,9 @@ class RegSuccessScreen extends StatelessWidget {
                 // Back Button
                 ElevatedButton(
                   onPressed: () {
-                    // Navigate back to dashboard and clear registration route
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil('/dashboard', (route) => false);
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF003D7C),
