@@ -1,17 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/subject_model.dart';
+import '../../utils/credit_utils.dart';
 
-class RegistrationFailedScreen extends StatelessWidget {
-  const RegistrationFailedScreen({super.key});
+class RegFailedScreen extends StatelessWidget {
+  const RegFailedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Subject and reason are passed as a Map argument.
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    final subject = args['subject'] as SubjectModel;
-    final reason = args['reason'] as String;
+    // Arguments can be either a map { 'subject': ..., 'reason': '...', 'isCurriculum': bool }
+    final argsRaw = ModalRoute.of(context)!.settings.arguments;
+    final bool isCurriculum = argsRaw is Map && argsRaw['isCurriculum'] == true;
+    final dynamic subject = argsRaw is Map ? argsRaw['subject'] : argsRaw;
+    final String reason = argsRaw is Map
+        ? (argsRaw['reason']?.toString() ?? '')
+        : '';
+
+    String code = '';
+    String name = '';
+    String lecturer = '';
+    String credits = '';
+    try {
+      code = subject is Map
+          ? (subject['subjectCode'] ?? '')
+          : (subject.subjectCode ?? '');
+    } catch (_) {}
+    try {
+      name = subject is Map
+          ? (subject['subjectName'] ?? '')
+          : (subject.subjectName ?? '');
+    } catch (_) {}
+    try {
+      lecturer = subject is Map
+          ? (subject['lecturer'] ?? '')
+          : (subject.lecturer ?? '');
+    } catch (_) {}
+    try {
+      credits = formatCATS(
+        subject is Map ? subject['creditHour'] : subject.creditHour,
+      );
+    } catch (_) {}
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -40,17 +67,19 @@ class RegistrationFailedScreen extends StatelessWidget {
 
                 // Header
                 Text(
-                  'Registration Failed',
+                  isCurriculum ? 'Application Failed' : 'Registration Failed',
                   style: GoogleFonts.outfit(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: Colors.red[900],
+                    color: isCurriculum ? Colors.orange[900] : Colors.red[900],
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your registration request could not be processed.',
+                  isCurriculum
+                      ? 'You already have an active curriculum registration.'
+                      : 'Your registration request could not be processed.',
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     color: Colors.grey[600],
@@ -128,7 +157,7 @@ class RegistrationFailedScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          subject.subjectCode,
+                          code,
                           style: GoogleFonts.inter(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -142,7 +171,7 @@ class RegistrationFailedScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              subject.subjectName,
+                              name,
                               style: GoogleFonts.outfit(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -153,7 +182,7 @@ class RegistrationFailedScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${subject.creditHour} Credits • ${subject.lecturer}',
+                              '${credits.isNotEmpty ? '$credits CATS • ' : ''}$lecturer',
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 color: Colors.grey[500],
@@ -196,8 +225,9 @@ class RegistrationFailedScreen extends StatelessWidget {
                 // Return Home Button
                 TextButton(
                   onPressed: () {
-                    // Navigate to Dashboard
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil('/dashboard', (route) => false);
                   },
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),

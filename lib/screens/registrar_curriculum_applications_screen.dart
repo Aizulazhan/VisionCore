@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../models/application_model.dart';
 import '../services/application_service.dart';
+import '../services/notification_service.dart';
+import '../utils/credit_utils.dart';
 
 class RegistrarCurriculumApplicationsScreen extends StatefulWidget {
   const RegistrarCurriculumApplicationsScreen({super.key});
@@ -60,6 +62,18 @@ class _RegistrarCurriculumApplicationsScreenState
 
     if (mounted) {
       if (error == null) {
+        final notificationService = Provider.of<NotificationService>(
+          context,
+          listen: false,
+        );
+        notificationService.logNotification(
+          approve ? 'Application approved' : 'Application rejected',
+          approve
+              ? '${application.studentName} (${application.studentMatricId}) has been approved for ${application.itemCode}.'
+              : '${application.studentName} (${application.studentMatricId}) has been rejected for ${application.itemCode}.',
+          type: approve ? 'info' : 'warning',
+        );
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Application ${approve ? 'approved' : 'rejected'}.'),
@@ -228,7 +242,7 @@ class _RegistrarCurriculumApplicationsScreenState
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${app.credits} credits · Applied ${app.applicationDate.toString().split(' ')[0]}',
+                          '${formatCATS(app.credits)} CATS · Applied ${app.applicationDate.toString().split(' ')[0]}',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             color: Colors.grey[700],

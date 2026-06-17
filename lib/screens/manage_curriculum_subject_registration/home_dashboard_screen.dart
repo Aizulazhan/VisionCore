@@ -2,17 +2,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../services/auth_service.dart';
-import '../services/subject_service.dart';
+import '../../models/registration.dart';
+import '../../services/auth_service.dart';
+import '../../services/notification_service.dart';
+import '../../services/registration_service.dart';
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+class HomeDashboardScreen extends StatefulWidget {
+  const HomeDashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<HomeDashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen>
+class _DashboardScreenState extends State<HomeDashboardScreen>
     with TickerProviderStateMixin {
   late Timer _clockTimer;
   DateTime _now = DateTime.now();
@@ -63,7 +65,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       Future.delayed(const Duration(milliseconds: 350), () {
         if (mounted) _cardsController.forward();
       });
-      Provider.of<SubjectService>(context, listen: false).seedInitialSubjects();
+      Provider.of<RegistrationService>(
+        context,
+        listen: false,
+      ).seedInitialSubjects();
     });
   }
 
@@ -187,101 +192,107 @@ class _DashboardScreenState extends State<DashboardScreen>
         initialChildSize: 0.55,
         maxChildSize: 0.85,
         minChildSize: 0.3,
-        builder: (_, controller) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
+        builder: (_, controller) => Consumer<NotificationService>(
+          builder: (context, notificationService, _) {
+            final notifications = notificationService.notifications;
+            final unreadCount = notificationService.unreadCount;
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              const SizedBox(height: 20),
-              Row(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.notifications_active,
-                    color: Color(0xFF003D7C),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Notifications',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF003D7C),
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF003D7C),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '2 New',
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.notifications_active,
+                        color: Color(0xFF003D7C),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Notifications',
+                        style: GoogleFonts.outfit(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF003D7C),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (notifications.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF003D7C),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '$unreadCount New',
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: notifications.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No notifications yet.',
+                              style: GoogleFonts.inter(color: Colors.grey[600]),
+                            ),
+                          )
+                        : ListView.separated(
+                            controller: controller,
+                            itemCount: notifications.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final notification = notifications[index];
+                              return _buildNotifCard(
+                                icon: notification.type == 'warning'
+                                    ? Icons.warning_amber_rounded
+                                    : notification.type == 'error'
+                                    ? Icons.error_outline
+                                    : Icons.notifications,
+                                iconColor: notification.type == 'warning'
+                                    ? const Color(0xFFFFA000)
+                                    : notification.type == 'error'
+                                    ? Colors.red
+                                    : const Color(0xFF003D7C),
+                                title: notification.title,
+                                body: notification.body,
+                                time: notification.timeAgo,
+                                isNew: !notification.isRead,
+                              );
+                            },
+                          ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: ListView(
-                  controller: controller,
-                  children: [
-                    _buildNotifCard(
-                      icon: Icons.how_to_reg,
-                      iconColor: const Color(0xFF00ACB8),
-                      title: 'Registration Open',
-                      body:
-                          'Subject registration for Semester I 2026/2027 is now open. Limit: 20 credits.',
-                      time: '1 hour ago',
-                      isNew: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildNotifCard(
-                      icon: Icons.warning_amber_rounded,
-                      iconColor: const Color(0xFFFFA000),
-                      title: 'Add/Drop Deadline',
-                      body:
-                          'The add/drop subject period closes on 30th June 2026 at 5:00 PM.',
-                      time: '2 days ago',
-                      isNew: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildNotifCard(
-                      icon: Icons.info_outline,
-                      iconColor: Colors.blueGrey,
-                      title: 'System Maintenance',
-                      body:
-                          'VisionCore will undergo maintenance on 15 June from 12 AM to 3 AM.',
-                      time: '5 days ago',
-                      isNew: false,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -459,11 +470,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Row(
                                 children: [
                                   // Notification bell
-                                  _TopBarButton(
-                                    icon: Icons.notifications_outlined,
-                                    badgeCount: 2,
-                                    onTap: () =>
-                                        _showNotificationsPanel(context),
+                                  Consumer<NotificationService>(
+                                    builder: (context, notificationService, _) {
+                                      return _TopBarButton(
+                                        icon: Icons.notifications_outlined,
+                                        badgeCount:
+                                            notificationService.unreadCount,
+                                        onTap: () =>
+                                            _showNotificationsPanel(context),
+                                      );
+                                    },
                                   ),
                                   const SizedBox(width: 8),
                                   // Logout
@@ -721,8 +737,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 opacity: _cardsFade,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: StreamBuilder(
-                    stream: Provider.of<SubjectService>(
+                  child: StreamBuilder<List<Registration>>(
+                    stream: Provider.of<RegistrationService>(
                       context,
                       listen: false,
                     ).getRegisteredSubjectsStream(user.uid),
@@ -732,7 +748,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       if (snapshot.hasData && snapshot.data != null) {
                         coursesCount = snapshot.data!.length;
                         for (var r in snapshot.data!) {
-                          totalCredits += r.creditHour;
+                          totalCredits += r.creditHours;
                         }
                       }
                       return Row(
@@ -850,8 +866,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           onTap: () => Navigator.pushNamed(context, '/register-subjects'),
         ),
         _MenuCard(
-          title: 'Club & Society',
-          subtitle: 'Co-curricular enrollment',
+          title: 'Curriculum',
+          subtitle: 'Subject Registration',
           icon: Icons.groups_outlined,
           gradientColors: [const Color(0xFF00838F), const Color(0xFF00ACB8)],
           emoji: '🏆',

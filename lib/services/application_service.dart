@@ -310,7 +310,12 @@ class ApplicationService extends ChangeNotifier {
         if (json['success']) return null;
         return json['error'] ?? 'Failed to submit subject application';
       }
-      return 'HTTP ${response.statusCode}';
+      try {
+        final json = jsonDecode(response.body);
+        return json['error'] ?? 'HTTP ${response.statusCode}';
+      } catch (_) {
+        return 'HTTP ${response.statusCode}';
+      }
     } catch (e) {
       return e.toString();
     }
@@ -346,7 +351,12 @@ class ApplicationService extends ChangeNotifier {
         if (json['success']) return null;
         return json['error'] ?? 'Failed to submit curriculum application';
       }
-      return 'HTTP ${response.statusCode}';
+      try {
+        final json = jsonDecode(response.body);
+        return json['error'] ?? 'HTTP ${response.statusCode}';
+      } catch (_) {
+        return 'HTTP ${response.statusCode}';
+      }
     } catch (e) {
       return e.toString();
     }

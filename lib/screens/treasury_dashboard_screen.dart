@@ -15,35 +15,35 @@ class TreasuryDashboardScreen extends StatefulWidget {
 
 class _TreasuryDashboardScreenState extends State<TreasuryDashboardScreen> {
   void _toggleFees(BuildContext context, UserModel student) async {
+    final localContext = context;
     final newStatus = student.statusFee == 'Paid' ? 'Outstanding' : 'Paid';
-    final subService = Provider.of<SubjectService>(context, listen: false);
+    final subService = Provider.of<SubjectService>(localContext, listen: false);
 
     // Show spinner during toggle
     showDialog(
-      context: context,
+      context: localContext,
       barrierDismissible: false,
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
     final error = await subService.updateStudentFees(student.uid, newStatus);
+    if (!localContext.mounted) return;
 
-    if (mounted) {
-      Navigator.pop(context); // close spinner
-      if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Updated ${student.name} fees status to $newStatus.'),
-            backgroundColor: newStatus == 'Paid'
-                ? const Color(0xFF00ACB8)
-                : Colors.red,
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      }
+    Navigator.pop(localContext); // close spinner
+    if (error != null) {
+      ScaffoldMessenger.of(localContext).showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
+      );
+    } else {
+      ScaffoldMessenger.of(localContext).showSnackBar(
+        SnackBar(
+          content: Text('Updated ${student.name} fees status to $newStatus.'),
+          backgroundColor: newStatus == 'Paid'
+              ? const Color(0xFF00ACB8)
+              : Colors.red,
+          duration: const Duration(seconds: 1),
+        ),
+      );
     }
   }
 

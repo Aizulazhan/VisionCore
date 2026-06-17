@@ -6,6 +6,7 @@ import '../services/application_service.dart';
 import '../services/auth_service.dart';
 import '../models/application_model.dart';
 import '../models/subject_model.dart';
+import '../utils/credit_utils.dart';
 
 class CurriculumRegistrationScreen extends StatefulWidget {
   const CurriculumRegistrationScreen({super.key});
@@ -17,17 +18,59 @@ class CurriculumRegistrationScreen extends StatefulWidget {
 
 class _CurriculumRegistrationScreenState
     extends State<CurriculumRegistrationScreen> {
-  static const int maxCurriculumCredits = 2;
+  static const int maxCurriculumCATS = 2;
 
   bool _isLoadingApplications = true;
   String? _applicationsError;
   List<ApplicationModel> _myCurriculumApplications = [];
   final Map<String, ApplicationModel> _applicationByItemId = {};
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _loadMyCurriculumApplications();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildSearchField() {
+    return TextField(
+      controller: _searchController,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search classes by code, name, or lecturer',
+        prefixIcon: const Icon(Icons.search, color: Color(0xFF003D7C)),
+        suffixIcon: _searchQuery.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.clear, color: Color(0xFF003D7C)),
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {
+                    _searchQuery = '';
+                  });
+                },
+              )
+            : null,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      onSubmitted: (value) {
+        setState(() {
+          _searchQuery = value.trim();
+        });
+      },
+    );
   }
 
   Future<void> _loadMyCurriculumApplications() async {
@@ -64,17 +107,22 @@ class _CurriculumRegistrationScreenState
   }
 
   Future<void> _registerCoCurriculum(SubjectModel subject) async {
-    final auth = Provider.of<AuthService>(context, listen: false);
-    final appService = Provider.of<ApplicationService>(context, listen: false);
+    final localContext = context;
+    final auth = Provider.of<AuthService>(localContext, listen: false);
+    final appService = Provider.of<ApplicationService>(
+      localContext,
+      listen: false,
+    );
     final user = auth.currentUser;
 
     if (user == null) return;
 
-    if (subject.creditHour > maxCurriculumCredits) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    if (subject.creditHour > maxCurriculumCATS) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         SnackBar(
           content: Text(
-            'Cannot register ${subject.subjectCode}: max $maxCurriculumCredits credits.',
+            'Cannot register ${subject.subjectCode}: max $maxCurriculumCATS CATS.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -83,7 +131,8 @@ class _CurriculumRegistrationScreenState
     }
 
     if (subject.availableSlot <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      ScaffoldMessenger.of(localContext).showSnackBar(
         const SnackBar(
           content: Text('Failed: Subject is fully registered.'),
           backgroundColor: Colors.red,
@@ -93,7 +142,7 @@ class _CurriculumRegistrationScreenState
     }
 
     final confirm = await showDialog<bool>(
-      context: context,
+      context: localContext,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Confirm Registration'),
@@ -125,20 +174,22 @@ class _CurriculumRegistrationScreenState
       credits: subject.creditHour,
     );
 
+    if (!mounted) return;
+
     if (error == null) {
       await _loadMyCurriculumApplications();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Application submitted to registrar.'),
-          backgroundColor: Color(0xFF00ACB8),
-        ),
+      if (!localContext.mounted) return;
+      // Navigate to success screen (reuse same full-screen design)
+      Navigator.of(localContext).pushReplacementNamed(
+        '/registration-success',
+        arguments: {'subject': subject, 'isCurriculum': true},
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to submit: $error'),
-          backgroundColor: Colors.red,
-        ),
+      if (!localContext.mounted) return;
+      // Navigate to failed screen with reason
+      Navigator.of(localContext).pushReplacementNamed(
+        '/registration-failed',
+        arguments: {'subject': subject, 'reason': error},
       );
     }
   }
@@ -168,19 +219,24 @@ class _CurriculumRegistrationScreenState
     );
 
     if (confirmed != true) return;
+    if (!mounted) return;
 
     final appService = Provider.of<ApplicationService>(context, listen: false);
     final error = await appService.dropCurriculumApplication(app.applicationId);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+
     if (error == null) {
       await _loadMyCurriculumApplications();
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Dropped ${app.itemCode} successfully.'),
           backgroundColor: Colors.orange[700],
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Failed to drop: $error'),
           backgroundColor: Colors.red,
@@ -195,7 +251,7 @@ class _CurriculumRegistrationScreenState
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          '${app.itemCode} Details',
+          'Subject Details',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
             color: const Color(0xFF003D7C),
@@ -209,82 +265,64 @@ class _CurriculumRegistrationScreenState
               app.itemName,
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontSize: 16,
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Class Code: ${app.itemCode}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            const SizedBox(height: 16),
+            _buildDetailRow(
+              'Venue',
+              app.venue != null && app.venue!.isNotEmpty ? app.venue! : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Credits: ${app.credits}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            _buildDetailRow(
+              'Date / Time',
+              app.schedule != null && app.schedule!.isNotEmpty
+                  ? app.schedule!
+                  : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Status: ${app.status[0].toUpperCase()}${app.status.substring(1)}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
+            _buildDetailRow(
+              'Instructor',
+              app.lecturer != null && app.lecturer!.isNotEmpty
+                  ? app.lecturer!
+                  : '-',
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Applied: ${app.applicationDate.toString().split(' ')[0]}',
-              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
-            ),
-            if ((app.lecturer?.isNotEmpty ?? false) ||
-                (app.venue?.isNotEmpty ?? false) ||
-                (app.schedule?.isNotEmpty ?? false)) ...[
-              const SizedBox(height: 10),
-              if (app.lecturer?.isNotEmpty ?? false)
-                Text(
-                  'Lecturer: ${app.lecturer}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              if (app.venue?.isNotEmpty ?? false)
-                Text(
-                  'Venue: ${app.venue}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              if (app.schedule?.isNotEmpty ?? false)
-                Text(
-                  'Schedule: ${app.schedule}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-            ],
-            if (app.approvalDate != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Approved: ${app.approvalDate!.toString().split(' ')[0]}',
-                style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[700]),
-              ),
-            ],
-            if (app.approvalNotes != null && app.approvalNotes!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text(
-                  'Notes: ${app.approvalNotes}',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Colors.grey[700],
-                  ),
-                ),
-              ),
+            _buildDetailRow('CATS', '${app.credits}'),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 90,
+            child: Text(
+              '$label:',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF003D7C),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: Colors.grey[700],
+                height: 1.45,
+              ),
+            ),
           ),
         ],
       ),
@@ -342,183 +380,219 @@ class _CurriculumRegistrationScreenState
                   final curriculums = snapshot.data ?? [];
 
                   if (curriculums.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No co-curricular classes available.',
-                        style: GoogleFonts.inter(color: Colors.grey[600]),
-                      ),
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: _buildSearchField(),
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              'No co-curricular classes available.',
+                              style: GoogleFonts.inter(color: Colors.grey[600]),
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: curriculums.length,
-                    itemBuilder: (context, index) {
-                      final subject = curriculums[index];
-                      final application =
-                          _applicationByItemId[subject.subjectId];
-                      final hasSlots = subject.availableSlot > 0;
-                      final isApproved = application?.status == 'approved';
-                      final isPending = application?.status == 'pending';
-                      final isRejected = application?.status == 'rejected';
-                      final hasActiveApplication = _myCurriculumApplications
-                          .any(
-                            (app) =>
-                                app.status == 'pending' ||
-                                app.status == 'approved',
-                          );
-                      final canApply =
-                          !isApproved &&
-                          !isPending &&
-                          !hasActiveApplication &&
-                          hasSlots &&
-                          !_isLoadingApplications;
-                      final isLocked =
-                          (hasActiveApplication && application == null) ||
-                          _isLoadingApplications;
+                  final filteredCurriculums = curriculums.where((subject) {
+                    if (_searchQuery.isEmpty) return true;
+                    final query = _searchQuery.toLowerCase();
+                    return subject.subjectCode.toLowerCase().contains(query) ||
+                        subject.subjectName.toLowerCase().contains(query) ||
+                        subject.lecturer.toLowerCase().contains(query);
+                  }).toList();
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF00ACB8,
-                                      ).withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      subject.subjectCode,
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF00838F),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    isApproved
-                                        ? 'Approved'
-                                        : isPending
-                                        ? 'Pending'
-                                        : isRejected
-                                        ? 'Rejected'
-                                        : (hasSlots
-                                              ? '${subject.availableSlot} slots left'
-                                              : 'Fully Registered'),
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: isApproved
-                                          ? Colors.green[700]
-                                          : isPending
-                                          ? Colors.orange[700]
-                                          : isRejected
-                                          ? Colors.red[700]
-                                          : (hasSlots
-                                                ? Colors.orange[700]
-                                                : Colors.red[700]),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                subject.subjectName,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF003D7C),
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: _buildSearchField(),
+                      ),
+                      if (filteredCurriculums.isEmpty)
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              'No classes match your search.',
+                              style: GoogleFonts.inter(color: Colors.grey[600]),
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: filteredCurriculums.length,
+                            itemBuilder: (context, index) {
+                              final subject = filteredCurriculums[index];
+                              final application =
+                                  _applicationByItemId[subject.subjectId];
+                              final hasSlots = subject.availableSlot > 0;
+                              final isApproved =
+                                  application?.status == 'approved';
+                              final isPending =
+                                  application?.status == 'pending';
+                              final isRejected =
+                                  application?.status == 'rejected';
+                              final canApply =
+                                  !isApproved &&
+                                  !isPending &&
+                                  hasSlots &&
+                                  !_isLoadingApplications;
+
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Lecturer: ${subject.lecturer}\nVenue: ${subject.venue}\nSchedule: ${subject.schedule}',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12.5,
-                                  color: Colors.grey[600],
-                                  height: 1.4,
-                                ),
-                              ),
-                              const Divider(height: 20),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Column(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(
+                                                0xFF00ACB8,
+                                              ).withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              subject.subjectCode,
+                                              style: GoogleFonts.inter(
+                                                fontWeight: FontWeight.bold,
+                                                color: const Color(0xFF00838F),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            isApproved
+                                                ? 'Approved'
+                                                : isPending
+                                                ? 'Pending'
+                                                : isRejected
+                                                ? 'Rejected'
+                                                : (hasSlots
+                                                      ? '${subject.availableSlot} slots left'
+                                                      : 'Fully Registered'),
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: isApproved
+                                                  ? Colors.green[700]
+                                                  : isPending
+                                                  ? Colors.orange[700]
+                                                  : isRejected
+                                                  ? Colors.red[700]
+                                                  : (hasSlots
+                                                        ? Colors.orange[700]
+                                                        : Colors.red[700]),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
                                       Text(
-                                        '${subject.creditHour} Credits',
+                                        subject.subjectName,
                                         style: GoogleFonts.outfit(
+                                          fontSize: 16,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.grey[700],
+                                          color: const Color(0xFF003D7C),
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 6),
                                       Text(
-                                        'Max $maxCurriculumCredits credits per subject',
+                                        'Lecturer: ${subject.lecturer}\nVenue: ${subject.venue}\nSchedule: ${subject.schedule}',
                                         style: GoogleFonts.inter(
-                                          fontSize: 11,
-                                          color:
-                                              subject.creditHour >
-                                                  maxCurriculumCredits
-                                              ? Colors.red
-                                              : Colors.grey[600],
+                                          fontSize: 12.5,
+                                          color: Colors.grey[600],
+                                          height: 1.4,
                                         ),
+                                      ),
+                                      const Divider(height: 20),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${formatCATS(subject.creditHour)} CATS',
+                                                style: GoogleFonts.outfit(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.grey[700],
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'Max $maxCurriculumCATS CATS per subject',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 11,
+                                                  color:
+                                                      subject.creditHour >
+                                                          maxCurriculumCATS
+                                                      ? Colors.red
+                                                      : Colors.grey[600],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          ElevatedButton(
+                                            onPressed: canApply
+                                                ? () => _registerCoCurriculum(
+                                                    subject,
+                                                  )
+                                                : null,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(
+                                                0xFF003D7C,
+                                              ),
+                                              foregroundColor: Colors.white,
+                                              disabledBackgroundColor:
+                                                  Colors.grey[300],
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              isApproved
+                                                  ? 'REGISTERED'
+                                                  : isPending
+                                                  ? 'PENDING'
+                                                  : isRejected
+                                                  ? 'REAPPLY'
+                                                  : 'APPLY',
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                  ElevatedButton(
-                                    onPressed: canApply
-                                        ? () => _registerCoCurriculum(subject)
-                                        : null,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF003D7C),
-                                      foregroundColor: Colors.white,
-                                      disabledBackgroundColor: Colors.grey[300],
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      isApproved
-                                          ? 'REGISTERED'
-                                          : isPending
-                                          ? 'PENDING'
-                                          : isRejected
-                                          ? (hasActiveApplication
-                                                ? 'LOCKED'
-                                                : 'REAPPLY')
-                                          : isLocked
-                                          ? 'LOCKED'
-                                          : (hasSlots ? 'APPLY' : 'FULL'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                ),
+                              );
+                            },
                           ),
                         ),
-                      );
-                    },
+                    ],
                   );
                 },
               ),
