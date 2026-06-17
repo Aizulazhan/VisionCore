@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../models/application_model.dart';
 import '../services/application_service.dart';
+import '../utils/credit_utils.dart';
 
 class RegistrarCurriculumApplicationsScreen extends StatefulWidget {
   const RegistrarCurriculumApplicationsScreen({super.key});
@@ -228,7 +229,7 @@ class _RegistrarCurriculumApplicationsScreenState
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${app.credits} credits · Applied ${app.applicationDate.toString().split(' ')[0]}',
+                          '${formatCATS(app.credits)} CATS · Applied ${app.applicationDate.toString().split(' ')[0]}',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             color: Colors.grey[700],

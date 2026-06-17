@@ -426,7 +426,7 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
       // Success
       navigator.pushReplacementNamed(
         '/registration-success',
-        arguments: subject,
+        arguments: {'subject': subject, 'isCurriculum': false},
       );
     } else {
       // Failed

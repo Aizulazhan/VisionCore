@@ -854,8 +854,8 @@ class _DashboardScreenState extends State<HomeDashboardScreen>
           onTap: () => Navigator.pushNamed(context, '/register-subjects'),
         ),
         _MenuCard(
-          title: 'Club & Society',
-          subtitle: 'Co-curricular enrollment',
+          title: 'Curriculum',
+          subtitle: 'Subject Registration',
           icon: Icons.groups_outlined,
           gradientColors: [const Color(0xFF00838F), const Color(0xFF00ACB8)],
           emoji: '🏆',

@@ -7,6 +7,7 @@ import '../models/subject_model.dart';
 import '../services/application_service.dart';
 import '../services/auth_service.dart';
 import '../services/subject_service.dart';
+import '../utils/credit_utils.dart';
 
 class RegistrarCurriculumManagementScreen extends StatefulWidget {
   const RegistrarCurriculumManagementScreen({super.key});
@@ -146,7 +147,7 @@ class _RegistrarCurriculumManagementScreenState
             ),
             const SizedBox(height: 8),
             Text(
-              'Add venue, schedule, lecturer, credits and seats for new curriculum offerings.',
+              'Add venue, schedule, lecturer, CATS and seats for new curriculum offerings.',
               style: GoogleFonts.inter(
                 fontSize: 13,
                 color: const Color(0xFF65748B),
@@ -292,8 +293,8 @@ class _RegistrarCurriculumManagementScreenState
                               Expanded(
                                 child: _buildInputField(
                                   controller: _creditsController,
-                                  label: 'Credits',
-                                  hint: '2',
+                                  label: 'CATS',
+                                  hint: '0.5',
                                   keyboardType: TextInputType.number,
                                 ),
                               ),
@@ -518,7 +519,7 @@ class _RegistrarCurriculumManagementScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'Lecturer: ${offering.lecturer}\nVenue: ${offering.venue}\nSchedule: ${offering.schedule}\nCredits: ${offering.creditHour}',
+            'Lecturer: ${offering.lecturer}\nVenue: ${offering.venue}\nSchedule: ${offering.schedule}\nCATS: ${formatCATS(offering.creditHour)}',
             style: GoogleFonts.inter(
               fontSize: 13,
               color: Colors.grey[700],
