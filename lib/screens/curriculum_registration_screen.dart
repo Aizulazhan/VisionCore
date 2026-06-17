@@ -31,11 +31,6 @@ class _CurriculumRegistrationScreenState
   void initState() {
     super.initState();
     _loadMyCurriculumApplications();
-    _searchController.addListener(() {
-      setState(() {
-        _searchQuery = _searchController.text.trim();
-      });
-    });
   }
 
   @override
@@ -56,6 +51,9 @@ class _CurriculumRegistrationScreenState
                 icon: const Icon(Icons.clear, color: Color(0xFF003D7C)),
                 onPressed: () {
                   _searchController.clear();
+                  setState(() {
+                    _searchQuery = '';
+                  });
                 },
               )
             : null,
@@ -67,9 +65,9 @@ class _CurriculumRegistrationScreenState
           borderSide: BorderSide.none,
         ),
       ),
-      onSubmitted: (_) {
+      onSubmitted: (value) {
         setState(() {
-          _searchQuery = _searchController.text.trim();
+          _searchQuery = value.trim();
         });
       },
     );

@@ -5,6 +5,7 @@ import 'services/auth_service.dart';
 import 'services/registration_service.dart';
 import 'services/subject_service.dart';
 import 'services/application_service.dart';
+import 'services/notification_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/manage_curriculum_subject_registration/home_dashboard_screen.dart';
@@ -19,6 +20,7 @@ import 'screens/treasury_dashboard_screen.dart';
 import 'screens/curriculum_registration_screen.dart';
 import 'screens/registrar_curriculum_management_screen.dart';
 import 'screens/registrar_curriculum_applications_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/tuition_fee_screen.dart';
 import 'screens/credit_claiming_screen.dart';
 
@@ -45,6 +47,7 @@ class MyApp extends StatelessWidget {
               subjectService!..updateRegistrationService(registrationService),
         ),
         ChangeNotifierProvider(create: (_) => ApplicationService()),
+        ChangeNotifierProvider(create: (_) => NotificationService()),
       ],
       child: MaterialApp(
         title: 'VisionCore - UMPSA Student Portal',
@@ -102,6 +105,7 @@ class MyApp extends StatelessWidget {
               const RegistrarCurriculumManagementScreen(),
           '/registrar-curriculum-applications': (context) =>
               const RegistrarCurriculumApplicationsScreen(),
+          '/notification': (context) => const NotificationsScreen(),
           '/tuition-fee': (context) => const TuitionFeeScreen(),
           '/credit-claiming': (context) => const CreditClaimingScreen(),
         },
