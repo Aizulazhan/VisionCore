@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'claim_success_screen.dart';
+import '../services/credit_claim_service.dart';
 
 class ClaimConfirmationScreen extends StatelessWidget {
   final Map<String, dynamic> activity;
@@ -45,19 +46,42 @@ class ClaimConfirmationScreen extends StatelessWidget {
                   const SizedBox(height: 30),
 
                   ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ClaimSuccessScreen(
-                            activity: activity,
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text('Confirm'),
-                  ),
+  onPressed: () async {
+    final service = CreditClaimService();
 
+    final result = await service.submitClaim(
+      studentId: 1,
+      activityId: activity['activity_id'],
+      creditValue: double.parse(
+        activity['credit_value'].toString(),
+      ),
+    );
+
+    if (result['success'] == true) {
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ClaimSuccessScreen(
+              activity: activity,
+            ),
+          ),
+        );
+      }
+    } else {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['error'] ?? 'Claim failed',
+            ),
+          ),
+        );
+      }
+    }
+  },
+  child: const Text('Confirm'),
+),
                   const SizedBox(height: 10),
 
                   ElevatedButton(

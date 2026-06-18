@@ -23,6 +23,9 @@ class CreditClaimService {
       }),
     );
 
+print('Status Code: ${response.statusCode}');
+print('Response: ${response.body}');
+
     return jsonDecode(response.body);
   }
 

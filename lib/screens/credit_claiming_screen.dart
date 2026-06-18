@@ -259,23 +259,7 @@ else
 const SizedBox(height: 16),
 
                     
-                      ElevatedButton(
-                        onPressed: _submitClaim,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF003D7C),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'SUBMIT CLAIM',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                      
                     ],
                   ),
                 ),
