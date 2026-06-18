@@ -9,26 +9,16 @@ class ApiConfig {
   /// - Use your COMPUTER'S IP (e.g., 192.168.x.x) for Physical Devices.
   /// - Ensure the path matches your folder in htdocs (e.g., /visioncore).
   static String get baseUrl {
-    // CHANGE THIS TO YOUR COMPUTER'S IP IF USING A PHYSICAL DEVICE
-    const String computerIp = '10.62.68.117';
-    const String folderName =
-        'visioncore/backend'; // Matches README instructions
+    const String ip = '10.115.41.6'; // IP komputer anda (semak balik)
+    const String folder = 'VisionCore/backend';
 
-    if (kIsWeb) {
-      return 'http://localhost/$folderName';
-    }
+    if (kIsWeb) return 'http://localhost/$folder';
 
     try {
-      if (Platform.isAndroid) {
-<<<<<<< HEAD
-        return 'http://10.115.41.6/VisionCore/backend';
-=======
-        return 'http://$computerIp/$folderName';
->>>>>>> 56e080852e745ae8004b808672bd42654703fae1
-      }
+      if (Platform.isAndroid) return 'http://$ip/$folder';
     } catch (_) {}
 
-    return 'http://localhost/$folderName';
+    return 'http://localhost/$folder';
   }
 }
 

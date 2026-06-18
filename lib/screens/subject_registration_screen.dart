@@ -48,8 +48,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
           listen: false,
         );
 
-    final sections =
-        await subService.getSections(subjectId);
+    final sections = await subService.getSectionsForSubject(subjectId);
 
     setState(() {
       _sections = sections;
@@ -166,7 +165,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
 
                   // Detail rows
                   DropdownButtonFormField<int>(
-                    value: _selectedSectionId,
+                    initialValue: _selectedSectionId,
                     decoration: const InputDecoration(
                       labelText: 'Select Section',
                       border: OutlineInputBorder(),
@@ -200,7 +199,7 @@ class _SubjectRegistrationScreenState extends State<SubjectRegistrationScreen> {
                   const SizedBox(height: 20),
 
                   DropdownButtonFormField<int>(
-                    value: _selectedLabId,
+                    initialValue: _selectedLabId,
                     decoration: const InputDecoration(
                       labelText: 'Select Lab',
                       border: OutlineInputBorder(),

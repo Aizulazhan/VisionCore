@@ -298,24 +298,12 @@ try {
 
     $stmt = $pdo->prepare("
         INSERT INTO registrations
-        (
-            registrationId,
-            studentId,
-            subjectId,
-            sectionId,
-            labId,
-            subjectCode,
-            subjectName,
-            creditHour,
-            schedule,
-            status
-        )
-        VALUES
-        (
-            ?, ?, ?, ?, ?, ?, ?, ?, 'registered'
-        )
+        (registrationId, studentId, subjectId, sectionId, labId, 
+        subjectCode, subjectName, creditHour, schedule, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'registered')
     ");
 
+    // SEKARANG
     $stmt->execute([
         $regId,
         $studentId,
@@ -325,7 +313,7 @@ try {
         $subject['subjectCode'],
         $subject['subjectName'],
         $newCreditHour,
-        $subject['schedule']
+        $subject['schedule'] 
     ]);
 
     // =====================================================
