@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/application_model.dart';
-import '../models/subject_model.dart';
+import '../models/subject.dart';
 import '../services/application_service.dart';
 import '../services/auth_service.dart';
 import '../services/subject_service.dart';

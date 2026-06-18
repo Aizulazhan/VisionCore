@@ -154,7 +154,13 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
         side: BorderSide(color: Colors.grey.withValues(alpha: 0.08)),
       ),
       child: InkWell(
-        onTap: () => _showSubjectDetails(context, subject),
+        onTap: () {
+          if (subject.availableSlot <= 0) {
+            Navigator.pushNamed(context, '/slot-warning', arguments: subject);
+            return;
+          }
+          _showSubjectDetails(context, subject);
+        },
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
