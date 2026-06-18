@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/subject_model.dart';
 import '../../services/subject_service.dart';
 import 'confirm_reg_screen.dart';
+import 'section_select_screen.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
   final SubjectModel subject;
@@ -315,12 +316,15 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 16),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
+                          // Dalam subject_detail_screen.dart, tukar onPressed Confirm button:
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SectionSelectScreen(
+                                subject: widget.subject,
+                                studentId: widget.studentId,
+                              ),
+                            ),
                           ),
                           child: Text('CANCEL',
                               style: GoogleFonts.outfit(

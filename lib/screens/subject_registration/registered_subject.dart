@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/subject_service.dart';
+import 'drop_confirm_screen.dart';
 
 class RegisteredSubjectScreen extends StatefulWidget {
   const RegisteredSubjectScreen({super.key});
@@ -51,48 +52,27 @@ class _RegisteredSubjectScreenState extends State<RegisteredSubjectScreen> {
   }
 
   void _confirmDrop(BuildContext context, Map<String, dynamic> reg) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Drop Subject?',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DropConfirmScreen(
+          subjectName: reg['subjectName'] ?? '',
+          subjectCode: reg['subjectCode'] ?? '',
+          registrationId: reg['registrationId'].toString(),
+          creditHour: reg['creditHour']?.toString() ?? '-',
+          sectionId: reg['sectionId']?.toString() ?? '-',
         ),
-        content: Text(
-          'Are you sure you want to drop '
-          '${reg['subjectName'] ?? 'this subject'}? '
-          'This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel',
-                style: GoogleFonts.outfit(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await _executeDrop(
-                context,
-                // gunakan registration_id dari API
-                reg['registrationId'].toString(),
-                reg['subject_name'] ?? '',
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: Text('Drop',
-                style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-          ),
-        ],
       ),
-    );
+    ).then((_) {
+      _loadRegistrations();
+      // Snackbar bila berjaya
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Subject dropped successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    });
   }
 
   Future<void> _executeDrop(

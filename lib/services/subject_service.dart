@@ -119,16 +119,18 @@ class SubjectService extends ChangeNotifier {
 
       if (response.statusCode != 200) {
         setLoading(false);
-        return 'Server returned error status ${response.statusCode} while registering subject.';
+        // ← ambil message dari PHP terus
+        final Map<String, dynamic> data = json.decode(response.body);
+        return data['message'] ?? 'Server returned error status ${response.statusCode}';
       }
 
       final Map<String, dynamic> data = json.decode(response.body);
-
       setLoading(false);
 
       if (data['status'] == 'success') {
         return null;
       }
+      return data['message'] ?? 'Registration failed';
     } catch (e) {
       setLoading(false);
       return 'Connection error: $e';

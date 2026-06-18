@@ -90,36 +90,38 @@ class ConfirmRegScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // Confirm Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => _executeRegistration(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF003D7C),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => _executeRegistration(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF003D7C),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text('CONFIRM',
+                        style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
                 ),
-                child: Text('CONFIRM REGISTRATION',
-                    style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text('CANCEL',
+                        style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
                 ),
-                child: Text('CANCEL',
-                    style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
+              ],
             ),
           ],
         ),
