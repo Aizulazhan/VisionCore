@@ -24,13 +24,15 @@ class _TuitionFeeScreenState extends State<TuitionFeeScreen> {
     final authService = Provider.of<AuthService>(context, listen: false);
 
     // Set payment status to Paid
-    final error = await subService.updateStudentFees(uid, 'Paid');
+await subService.recordPayment(uid);
 
-    if (mounted) {
-      Navigator.pop(context); // close spinner
-      if (error == null) {
+final error = await subService.updateStudentFees(uid, 'Paid');
+
+if (mounted) {
+  Navigator.pop(context);
+  if (error == null) {
         // Refresh local user state so it reflects immediately
-        await authService.fetchAndSetUser(uid);
+  
 
         showDialog(
           context: context,
@@ -49,15 +51,23 @@ class _TuitionFeeScreenState extends State<TuitionFeeScreen> {
               'Your tuition fees have been paid. Treasury status is now Cleared.',
             ),
             actions: [
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF003D7C),
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('OK'),
-              ),
-            ],
+  ElevatedButton(
+    onPressed: () async {
+  Navigator.pop(context);
+
+  await authService.fetchAndSetUser(uid);
+
+  if (mounted) {
+    setState(() {});
+  }
+},
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFF003D7C),
+      foregroundColor: Colors.white,
+    ),
+    child: const Text('OK'),
+  ),
+],
           ),
         );
       } else {

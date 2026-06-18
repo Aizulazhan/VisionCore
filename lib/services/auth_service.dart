@@ -25,8 +25,29 @@ class AuthService with ChangeNotifier {
 
   /// Fetch user profile from the database.
   Future<void> fetchAndSetUser(String uid) async {
-    // Under local REST flow, sign-in/signup already returns user profile.
+  try {
+    final response = await http.get(
+      Uri.parse('${ApiConfig.baseUrl}/get_user.php?uid=$uid'),
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+
+      if (data['status'] == 'success') {
+        final userMap = data['user'];
+
+        _currentUser = UserModel.fromMap(
+          userMap,
+          userMap['uid'],
+        );
+
+        notifyListeners();
+      }
+    }
+  } catch (e) {
+    debugPrint('Fetch user error: $e');
   }
+}
 
   /// Log in with Matric/Staff ID and password.
   Future<String?> signIn(String matricId, String password) async {

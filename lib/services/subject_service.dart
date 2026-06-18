@@ -410,6 +410,8 @@ class SubjectService with ChangeNotifier {
     }
   }
 
+  
+
   Future<String?> updateStudentFees(String uid, String status) async {
     setLoading(true);
     try {
@@ -438,4 +440,21 @@ class SubjectService with ChangeNotifier {
       return 'Connection error: $e';
     }
   }
+
+Future<void> recordPayment(String uid) async {
+    try {
+      await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/record_payment.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'student_uid': uid,
+          'payment_amount': 2465.00,
+          'payment_method': 'Online Banking',
+        }),
+      );
+    } catch (e) {
+      debugPrint('Record payment error: $e');
+    }
+  }
 }
+
