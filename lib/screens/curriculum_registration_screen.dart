@@ -5,7 +5,7 @@ import '../services/subject_service.dart';
 import '../services/application_service.dart';
 import '../services/auth_service.dart';
 import '../models/application_model.dart';
-import '../models/subject_model.dart';
+import '../models/subject.dart';
 import '../utils/credit_utils.dart';
 
 class CurriculumRegistrationScreen extends StatefulWidget {
@@ -440,7 +440,6 @@ class _CurriculumRegistrationScreenState
                               final canApply =
                                   !isApproved &&
                                   !isPending &&
-                                  hasSlots &&
                                   !_isLoadingApplications;
 
                               return Card(
@@ -557,9 +556,19 @@ class _CurriculumRegistrationScreenState
                                           ),
                                           ElevatedButton(
                                             onPressed: canApply
-                                                ? () => _registerCoCurriculum(
-                                                    subject,
-                                                  )
+                                                ? () {
+                                                    if (hasSlots) {
+                                                      _registerCoCurriculum(
+                                                        subject,
+                                                      );
+                                                    } else {
+                                                      Navigator.pushNamed(
+                                                        context,
+                                                        '/slot-warning',
+                                                        arguments: subject,
+                                                      );
+                                                    }
+                                                  }
                                                 : null,
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: const Color(

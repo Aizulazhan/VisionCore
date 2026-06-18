@@ -24,6 +24,8 @@ import 'screens/manage_curriculum_subject_registration/notifications_screen.dart
 import 'screens/manage_curriculum_subject_registration/subject_details_screen.dart';
 import 'screens/tuition_fee_screen.dart';
 import 'screens/credit_claiming_screen.dart';
+import 'screens/manage_curriculum_subject_registration/slot_warning_screen.dart';
+import 'models/subject.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -108,6 +110,30 @@ class MyApp extends StatelessWidget {
               const RegistrarCurriculumApplicationsScreen(),
           '/notification': (context) => const NotificationsScreen(),
           '/subject-detail': (context) => const SubjectDetailsScreen(),
+          '/slot-warning': (context) {
+            final args = ModalRoute.of(context)!.settings.arguments;
+            late Subject subject;
+            if (args is Subject) {
+              subject = args;
+            } else if (args is SubjectModel) {
+              subject = Subject(
+                subjectId: args.subjectId,
+                subjectCode: args.subjectCode,
+                subjectName: args.subjectName,
+                creditHour: args.creditHour,
+                lecturer: args.lecturer,
+                venue: args.venue,
+                schedule: args.schedule,
+                availableSlot: args.availableSlot,
+                subjectStatus: args.status,
+              );
+            } else {
+              throw ArgumentError(
+                'Subject or SubjectModel required for slot warning route',
+              );
+            }
+            return SlotWarningScreen(subject: subject);
+          },
           '/tuition-fee': (context) => const TuitionFeeScreen(),
           '/credit-claiming': (context) => const CreditClaimingScreen(),
         },
