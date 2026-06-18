@@ -38,7 +38,15 @@ class Student {
       accountStatus: map['accountStatus'] ?? map['statusAdab'] ?? 'Cleared',
     );
   }
-
+factory Student.fromJson(
+  Map<String, dynamic> json,
+) {
+  return Student(
+    studentId: json['student_id']?.toString() ?? '',
+    studentName: json['student_name'] ?? '',
+    studentEmail: json['student_email'] ?? '',
+  );
+}
   Map<String, dynamic> toMap() {
     return {
       'studentId': studentId,

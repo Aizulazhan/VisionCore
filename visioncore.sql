@@ -187,8 +187,111 @@ CREATE TABLE IF NOT EXISTS `applications` (
   KEY `type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `activities`
+--
+
+CREATE TABLE IF NOT EXISTS `activities` (
+  `activity_id` int(11) NOT NULL,
+  `activity_name` varchar(150) NOT NULL,
+  `activity_category` varchar(100) DEFAULT NULL,
+  `activity_date` date DEFAULT NULL,
+  `credit_value` decimal(3,1) DEFAULT NULL,
+  `eligibility_status` enum('Eligible','Not Eligible') DEFAULT 'Eligible'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `activities`
+  ADD PRIMARY KEY (`activity_id`);
+
+ALTER TABLE `activities`
+  MODIFY `activity_id` int(11) NOT NULL AUTO_INCREMENT;
+
+
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `attendance`
+--
+
+CREATE TABLE IF NOT EXISTS `attendance` (
+  `attendance_id` int(11) NOT NULL,
+  `student_id` varchar(128) NOT NULL,
+  `activity_id` int(11) NOT NULL,
+  `attendance_status` enum('Present','Absent') DEFAULT 'Absent',
+  `verification_date` date DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `attendance`
+  ADD PRIMARY KEY (`attendance_id`),
+  ADD KEY `activity_id` (`activity_id`);
+
+ALTER TABLE `attendance`
+  MODIFY `attendance_id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `attendance`
+  ADD CONSTRAINT `attendance_ibfk_1`
+  FOREIGN KEY (`activity_id`)
+  REFERENCES `activities` (`activity_id`);
+
+
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `credit_claims`
+--
+
+CREATE TABLE IF NOT EXISTS `credit_claims` (
+  `claim_id` int(11) NOT NULL,
+  `student_id` varchar(128) NOT NULL,
+  `activity_id` int(11) NOT NULL,
+  `claim_date` date DEFAULT NULL,
+  `claim_status` enum('Pending','Approved','Rejected') DEFAULT 'Pending',
+  `credit_value` decimal(3,1) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `credit_claims`
+  ADD PRIMARY KEY (`claim_id`),
+  ADD KEY `activity_id` (`activity_id`);
+
+ALTER TABLE `credit_claims`
+  MODIFY `claim_id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `credit_claims`
+  ADD CONSTRAINT `credit_claims_ibfk_1`
+  FOREIGN KEY (`activity_id`)
+  REFERENCES `activities` (`activity_id`);
+
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `credit_approvals`
+--
+
+CREATE TABLE IF NOT EXISTS `credit_approvals` (
+  `approval_id` int(11) NOT NULL,
+  `claim_id` int(11) NOT NULL,
+  `approval_status` enum('Approved','Rejected') DEFAULT NULL,
+  `approval_date` date DEFAULT NULL,
+  `approval_remarks` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `credit_approvals`
+  ADD PRIMARY KEY (`approval_id`),
+  ADD KEY `claim_id` (`claim_id`);
+
+ALTER TABLE `credit_approvals`
+  MODIFY `approval_id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `credit_approvals`
+  ADD CONSTRAINT `credit_approvals_ibfk_1`
+  FOREIGN KEY (`claim_id`)
+  REFERENCES `credit_claims` (`claim_id`);
+
 COMMIT;
 
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
