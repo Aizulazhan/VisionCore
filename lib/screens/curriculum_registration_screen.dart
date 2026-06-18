@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../models/application_model.dart';
 import '../models/subject.dart';
 import '../utils/credit_utils.dart';
+import 'manage_curriculum_subject_registration/confirm_reg_screen.dart';
 
 class CurriculumRegistrationScreen extends StatefulWidget {
   const CurriculumRegistrationScreen({super.key});
@@ -143,22 +144,20 @@ class _CurriculumRegistrationScreenState
 
     final confirm = await showDialog<bool>(
       context: localContext,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Confirm Registration'),
-        content: Text(
-          'Do you want to apply for ${subject.subjectCode} - ${subject.subjectName}?',
+      builder: (context) => ConfirmRegScreen(
+        subject: Subject(
+          subjectId: subject.subjectId,
+          subjectCode: subject.subjectCode,
+          subjectName: subject.subjectName,
+          creditHour: subject.creditHour,
+          lecturer: subject.lecturer,
+          venue: subject.venue,
+          schedule: subject.schedule,
+          availableSlot: subject.availableSlot,
+          subjectStatus: subject.status,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Apply'),
-          ),
-        ],
+        onConfirm: () => Navigator.pop(context, true),
+        onCancel: () => Navigator.pop(context, false),
       ),
     );
 
