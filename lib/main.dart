@@ -9,7 +9,8 @@ import 'services/notification_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/manage_curriculum_subject_registration/home_dashboard_screen.dart';
-import 'screens/manage_curriculum_subject_registration/subject_list_screen.dart';
+import 'screens/manage_curriculum_subject_registration/subject_list_screen.dart' 
+    as curriculum_list;
 import 'screens/manage_curriculum_subject_registration/reg_success_screen.dart';
 import 'screens/manage_curriculum_subject_registration/reg_failed_screen.dart';
 import 'screens/registered_subjects_screen.dart';
@@ -26,6 +27,13 @@ import 'screens/tuition_fee_screen.dart';
 import 'screens/credit_claiming_screen.dart';
 import 'screens/manage_curriculum_subject_registration/slot_warning_screen.dart';
 import 'models/subject.dart';
+
+// module adam
+import 'screens/subject_registration/subject_list_screen.dart' as open_reg;
+import 'screens/subject_registration/registered_subject.dart';
+import 'screens/subject_registration/subject_detail_screen.dart' as my_detail;
+import 'screens/subject_registration/reg_success_screen.dart' as my_success;
+import 'screens/subject_registration/reg_failed_screen.dart' as my_failed;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -91,12 +99,12 @@ class MyApp extends StatelessWidget {
           '/login': (context) => const LoginScreen(),
           '/signup': (context) => const SignUpScreen(),
           '/dashboard': (context) => const HomeDashboardScreen(),
-          '/home-dashboard': (context) => const HomeDashboardScreen(),
-          '/register-subjects': (context) => const SubjectListScreen(),
-          '/subject-list': (context) => const SubjectListScreen(),
+          '/open-registration': (context) => const open_reg.SubjectListScreen(),
+          '/register-subjects': (context) => const open_reg.SubjectListScreen(),
+          '/subject-list': (context) => const open_reg.SubjectListScreen(),
           '/registration-success': (context) => const RegSuccessScreen(),
           '/registration-failed': (context) => const RegFailedScreen(),
-          '/registered-subjects': (context) => const RegisteredSubjectsScreen(),
+          '/registered-subjects': (context) => const RegisteredSubjectScreen(),
           '/profile': (context) => const ProfileScreen(),
           '/registrar-dashboard': (context) => const RegistrarDashboardScreen(),
           '/pusat-adab-dashboard': (context) =>
@@ -136,6 +144,7 @@ class MyApp extends StatelessWidget {
           },
           '/tuition-fee': (context) => const TuitionFeeScreen(),
           '/credit-claiming': (context) => const CreditClaimingScreen(),
+          '/my-registered-subjects': (context) => const RegisteredSubjectScreen(),
         },
       ),
     );

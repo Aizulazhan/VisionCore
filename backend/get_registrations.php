@@ -2,7 +2,7 @@
 // get_registrations.php
 require_once 'db.php';
 
-$studentId = $_GET['studentId'] ?? '';
+$studentId = $_GET['studentId'] ?? $_GET['student_id'] ?? '';
 if (empty($studentId)) {
     $data = json_decode(file_get_contents("php://input"), true);
     $studentId = $data['studentId'] ?? '';
@@ -61,8 +61,8 @@ try {
     }
 
     echo json_encode([
-        "status" => "success",
-        "registrations" => $registrations
+        "success" => true,        // ← Flutter check ini
+        "data" => $registrations  // ← Flutter expect 'data'
     ]);
 } catch (\PDOException $e) {
     http_response_code(500);

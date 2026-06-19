@@ -1,7 +1,3 @@
-import '../models/registration_period.dart';
-import '../models/student.dart';
-import '../models/subject.dart';
-
 class ValidationService {
   bool validateActivitySelection(int? activityId) {
     return activityId != null;
@@ -21,8 +17,9 @@ class ValidationService {
         now.isBefore(period.endDate);
   }
 
-  bool hasAvailableSlot(Subject subject) {
-    return subject.availableSlot > 0;
+  // Check fee status
+  static bool checkFeeStatus(String paymentStatus) {
+    return paymentStatus == 'Paid';
   }
 
   bool isWithinCreditLimit(
@@ -34,7 +31,13 @@ class ValidationService {
         student.maxCreditLimit;
   }
 
-  bool hasPaidFees(Student student) {
-    return student.feeStatus.toLowerCase() == 'paid';
+  // Validate section selected
+  static String? validateSectionSelection(
+    Map<String, dynamic>? section,
+    Map<String, dynamic>? lab,
+  ) {
+    if (section == null) return 'Please select a lecture section';
+    if (lab == null) return 'Please select a lab section';
+    return null;
   }
 }
