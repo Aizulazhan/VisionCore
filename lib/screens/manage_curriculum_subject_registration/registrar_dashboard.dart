@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../services/auth_service.dart';
+import '../../services/auth_service.dart';
 
 class RegistrarDashboardScreen extends StatefulWidget {
   const RegistrarDashboardScreen({super.key});
@@ -164,7 +164,7 @@ class _RegistrarDashboardScreenState extends State<RegistrarDashboardScreen> {
                   subtitle,
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    color: textColor.withOpacity(0.75),
+                    color: textColor.withValues(alpha: 0.75),
                     height: 1.45,
                   ),
                 ),

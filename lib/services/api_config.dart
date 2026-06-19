@@ -3,21 +3,23 @@ import 'package:flutter/foundation.dart';
 
 class ApiConfig {
   /// Base URL of your local PHP server.
-  /// - Under Android emulator, 10.0.2.2 points to host machine's localhost.
-  /// - Under Web, iOS, Windows, or macOS, localhost points to the host.
+  ///
+  /// IMPORTANT:
+  /// - Use '10.0.2.2' for Android Emulator.
+  /// - Use your COMPUTER'S IP (e.g., 192.168.x.x) for Physical Devices.
+  /// - Ensure the path matches your folder in htdocs (e.g., /visioncore).
   static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost/VisionCore/backend';
-    }
-    
+    const String ip = '10.115.41.6'; // IP komputer anda (semak balik)
+    const String folder = 'VisionCore/backend';
+
+    if (kIsWeb) return 'http://localhost/$folder';
+
     try {
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2/VisionCore/backend';
-      }
-    } catch (_) {
-      // Platform check can throw on some platforms (like web compilation mismatch)
-    }
-    
-    return 'http://localhost/VisionCore/backend';
+      if (Platform.isAndroid) return 'http://$ip/$folder';
+    } catch (_) {}
+
+    return 'http://localhost/$folder';
   }
 }
+
+

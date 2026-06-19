@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../models/registration_model.dart';
 import '../services/auth_service.dart';
 import '../services/subject_service.dart';
+import '../models/registration.dart';
 
 class RegisteredSubjectsScreen extends StatefulWidget {
   const RegisteredSubjectsScreen({super.key});
@@ -74,47 +74,46 @@ class _RegisteredSubjectsScreenState extends State<RegisteredSubjectsScreen> {
   }
 
   void _executeDrop(BuildContext context, RegistrationModel reg) async {
+    final localContext = context;
     // Show spinner
     showDialog(
-      context: context,
+      context: localContext,
       barrierDismissible: false,
       builder: (context) =>
           const Center(child: CircularProgressIndicator(color: Colors.red)),
     );
 
-    final subService = Provider.of<SubjectService>(context, listen: false);
+    final subService = Provider.of<SubjectService>(localContext, listen: false);
     final error = await subService.dropSubject(
       reg.registrationId,
       reg.subjectId,
     );
+    if (!localContext.mounted) return;
 
-    if (mounted) {
-      Navigator.pop(context); // Dismiss spinner
-      if (error == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('Dropped ${reg.subjectCode} successfully.'),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.green[700],
-            behavior: SnackBarBehavior.floating,
+    Navigator.pop(localContext); // Dismiss spinner
+    final messenger = ScaffoldMessenger.of(localContext);
+    if (error == null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Dropped ${reg.subjectCode} successfully.')),
+            ],
           ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error),
-            backgroundColor: Colors.red[700],
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+          backgroundColor: Colors.green[700],
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: Colors.red[700],
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 

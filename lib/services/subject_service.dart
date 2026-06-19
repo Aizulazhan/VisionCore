@@ -1,460 +1,299 @@
-import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import '../models/subject_model.dart';
-import '../models/registration_model.dart';
+import 'dart:convert';
+import '../models/subject.dart';
+// `SubjectModel` merged into `subject.dart`; import that instead.
+import '../models/registration.dart';
 import '../models/user_model.dart';
+import 'registration_service.dart';
 import 'api_config.dart';
 
-/// Service handling subjects and registrations via local PHP API / MySQL.
-class SubjectService with ChangeNotifier {
-  final bool isMockMode;
+/// Compatibility wrapper that exposes the legacy SubjectService API while
+/// delegating actual backend operations to RegistrationService.
+class SubjectService extends ChangeNotifier {
+  RegistrationService _registrationService;
 
-  bool _isLoading = false;
-  bool get isLoading => _isLoading;
-
-  // Stream controllers for UI reactivity
-  final StreamController<List<SubjectModel>> _subjectsController =
-      StreamController<List<SubjectModel>>.broadcast();
-  final StreamController<List<SubjectModel>> _curriculumsController =
-      StreamController<List<SubjectModel>>.broadcast();
-  final StreamController<List<RegistrationModel>> _regsController =
-      StreamController<List<RegistrationModel>>.broadcast();
-  final StreamController<List<UserModel>> _studentsController =
-      StreamController<List<UserModel>>.broadcast();
-
-  // In-memory cache for registrations across students to serve streams properly
-  final List<RegistrationModel> _cachedRegistrations = [];
-
-  SubjectService({this.isMockMode = false}) {
-    debugPrint('SubjectService initialized. Local Mock Mode: $isMockMode');
+  SubjectService(this._registrationService) {
+    _registrationService.addListener(_onRegistrationServiceChanged);
   }
 
-  void setLoading(bool loading) {
-    _isLoading = loading;
+  void updateRegistrationService(RegistrationService newService) {
+    if (_registrationService == newService) return;
+    _registrationService.removeListener(_onRegistrationServiceChanged);
+    _registrationService = newService;
+    _registrationService.addListener(_onRegistrationServiceChanged);
     notifyListeners();
   }
 
-  // ==================== Streams ====================
+  void _onRegistrationServiceChanged() {
+    notifyListeners();
+  }
 
-  /// Stream of all subjects.
+  @override
+  void dispose() {
+    _registrationService.removeListener(_onRegistrationServiceChanged);
+    super.dispose();
+  }
+
+  bool get isMockMode => _registrationService.isMockMode;
+  bool get isLoading => _registrationService.isLoading;
+
+  void setLoading(bool loading) => _registrationService.setLoading(loading);
+
   Stream<List<SubjectModel>> getAvailableSubjectsStream() {
-    _fetchSubjects();
-    return _subjectsController.stream;
+    return _registrationService.getAvailableSubjectsStream().map(
+      _toSubjectModelList,
+    );
   }
 
-  /// Stream of all curriculum offerings (co-curriculum)
   Stream<List<SubjectModel>> getAvailableCurriculumsStream() {
-    _fetchCurriculums();
-    return _curriculumsController.stream;
+    return _registrationService.getAvailableCurriculumsStream().map(
+      _toSubjectModelList,
+    );
   }
 
-  /// Stream of registered subjects for a specific student.
   Stream<List<RegistrationModel>> getRegisteredSubjectsStream(
     String studentId,
   ) {
-    _fetchRegistrations(studentId);
-    return _regsController.stream.map((list) {
-      return list
-          .where((r) => r.studentId == studentId && r.status == 'registered')
-          .toList();
-    });
+    return _registrationService
+        .getRegisteredSubjectsStream(studentId)
+        .map(_toRegistrationModelList);
   }
 
-  /// Stream of all students (for Pusat Adab and Treasury dashboards).
   Stream<List<UserModel>> getAllStudentsStream() {
-    _fetchStudents();
-    return _studentsController.stream;
+    return _registrationService.getAllStudentsStream();
   }
 
-  // ==================== Async Fetch Handlers ====================
-
-  Future<void> _fetchSubjects() async {
+  Future<String?> dropSubject(String registrationId, [String? subjectId]) async {
     try {
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/get_subjects.php'),
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/drop_subject.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'registrationId': registrationId}), // ← tukar registration_id ke registrationId
       );
       if (response.statusCode == 200) {
-        final Map<String, dynamic> data = json.decode(response.body);
-        if (data['status'] == 'success') {
-          final List<dynamic> list = data['subjects'] ?? [];
-          final subjects = list
-              .map(
-                (item) => SubjectModel.fromMap(
-                  item as Map<String, dynamic>,
-                  item['subjectId'],
-                ),
-              )
-              .toList();
-          _subjectsController.add(subjects);
-        }
-      } else {
-        debugPrint(
-          'Failed to fetch subjects. Server returned status: ${response.statusCode}',
-        );
+        final json = jsonDecode(response.body);
+        if (json['status'] == 'success') return null; // ← tukar success==true ke status=='success'
+        return json['message'] ?? 'Failed to drop subject';
       }
+      return 'HTTP ${response.statusCode}';
     } catch (e) {
-      debugPrint('Error fetching subjects: $e');
+      return e.toString();
     }
   }
 
-  Future<void> _fetchCurriculums() async {
-    try {
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/get_curriculums.php'),
-      );
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = json.decode(response.body);
-        if (data['status'] == 'success') {
-          final List<dynamic> list = data['subjects'] ?? [];
-          final subjects = list
-              .map(
-                (item) => SubjectModel.fromMap(
-                  item as Map<String, dynamic>,
-                  item['subjectId'],
-                ),
-              )
-              .toList();
-          _curriculumsController.add(subjects);
-        }
-      } else {
-        debugPrint(
-          'Failed to fetch curriculums. Server returned status: ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      debugPrint('Error fetching curriculums: $e');
-    }
+  Future<void> seedInitialSubjects() async {
+    await _registrationService.seedInitialSubjects();
   }
 
-  Future<void> _fetchRegistrations(String studentId) async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/get_registrations.php?studentId=$studentId',
-        ),
-      );
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = json.decode(response.body);
-        if (data['status'] == 'success') {
-          final List<dynamic> list = data['registrations'] ?? [];
-          final regs = list
-              .map(
-                (item) => RegistrationModel.fromMap(
-                  item as Map<String, dynamic>,
-                  item['registrationId'],
-                ),
-              )
-              .toList();
-
-          _cachedRegistrations.removeWhere((r) => r.studentId == studentId);
-          _cachedRegistrations.addAll(regs);
-          _regsController.add(List.from(_cachedRegistrations));
-        }
-      } else {
-        debugPrint(
-          'Failed to fetch registrations. Server returned status: ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      debugPrint('Error fetching registrations: $e');
-    }
+  Future<String?> addSubject(SubjectModel subject, {String type = 'subject'}) {
+    return _registrationService.addSubject(_toSubject(subject), type: type);
   }
 
-  Future<void> _fetchStudents() async {
-    try {
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/get_students.php'),
-      );
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = json.decode(response.body);
-        if (data['status'] == 'success') {
-          final List<dynamic> list = data['students'] ?? [];
-          final students = list
-              .map(
-                (item) => UserModel.fromMap(
-                  item as Map<String, dynamic>,
-                  item['uid'],
-                ),
-              )
-              .toList();
-          _studentsController.add(students);
-        }
-      } else {
-        debugPrint(
-          'Failed to fetch students. Server returned status: ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      debugPrint('Error fetching students: $e');
-    }
+  Future<String?> deleteSubject(String subjectId) {
+    return _registrationService.deleteSubject(subjectId);
   }
 
   // ==================== Registration ====================
 
-  /// Register student for a subject.
   Future<String?> registerForSubject(
     String studentId,
     SubjectModel subject,
+    int sectionId,
+    int labId,
   ) async {
     setLoading(true);
+
     try {
       final response = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/register_subject.php'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'studentId': studentId,
-          'subjectId': subject.subjectId,
+          'subjectId': subject.subjectId,  // pastikan ini String, bukan int
+          'sectionId': sectionId,
+          'labId': labId,
         }),
       );
 
       if (response.statusCode != 200) {
         setLoading(false);
-        return 'Server returned error status ${response.statusCode} while registering subject.';
+        // ← ambil message dari PHP terus
+        final Map<String, dynamic> data = json.decode(response.body);
+        return data['message'] ?? 'Server returned error status ${response.statusCode}';
       }
 
       final Map<String, dynamic> data = json.decode(response.body);
       setLoading(false);
 
       if (data['status'] == 'success') {
-        await _fetchSubjects();
-        await _fetchRegistrations(studentId);
         return null;
-      } else {
-        return data['message'] ?? 'Failed to register for subject.';
       }
+      return data['message'] ?? 'Registration failed';
     } catch (e) {
       setLoading(false);
       return 'Connection error: $e';
     }
-  }
-
-  /// Drop a subject registration.
-  Future<String?> dropSubject(String registrationId, String subjectId) async {
-    setLoading(true);
-    try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/drop_subject.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'registrationId': registrationId,
-          'subjectId': subjectId,
-        }),
-      );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while dropping subject.';
-      }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        final studentId = registrationId.split('_').first;
-        await _fetchSubjects();
-        await _fetchRegistrations(studentId);
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to drop subject.';
-      }
-    } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
-    }
-  }
-
-  // Seeding Compatibility Stub
-  Future<void> seedInitialSubjects() async {}
-
-  // ==================== Registrar Methods ====================
-
-  Future<String?> addSubject(
-    SubjectModel subject, {
-    String type = 'subject',
-  }) async {
-    setLoading(true);
-    try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/add_subject.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'subjectCode': subject.subjectCode.trim().toUpperCase(),
-          'subjectName': subject.subjectName.trim(),
-          'creditHour': subject.creditHour,
-          'lecturer': subject.lecturer.trim(),
-          'venue': subject.venue.trim(),
-          'schedule': subject.schedule.trim(),
-          'availableSlot': subject.availableSlot,
-          'type': type,
-        }),
-      );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while adding subject.';
-      }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        if (type == 'curriculum') {
-          await _fetchCurriculums();
-        } else {
-          await _fetchSubjects();
-        }
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to add subject.';
-      }
-    } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
-    }
-  }
-
-  Future<String?> deleteSubject(String subjectId) async {
-    setLoading(true);
-    try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/delete_subject.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'subjectId': subjectId}),
-      );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while deleting subject.';
-      }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        await _fetchSubjects();
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to delete subject.';
-      }
-    } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
-    }
+    return null;
   }
 
   Future<String?> toggleSubjectStatus(
     String subjectId,
     String currentStatus,
-  ) async {
-    setLoading(true);
+  ) {
+    return _registrationService.toggleSubjectStatus(
+      subjectId,
+      currentStatus,
+    );
+  }
+  Future<String?> updateStudentConduct(
+    String uid,
+    String status,
+  ) {
+    return _registrationService.updateStudentConduct(
+      uid,
+      status,
+    );
+  }
+
+  Future<String?> updateStudentFees(
+    String uid,
+    String status,
+  ) {
+    return _registrationService.updateStudentFees(
+      uid,
+      status,
+    );
+  }
+
+  Subject _toSubject(SubjectModel model) {
+    return Subject(
+      subjectId: model.subjectId,
+      subjectCode: model.subjectCode,
+      subjectName: model.subjectName,
+      creditHour: model.creditHour,
+      lecturer: model.lecturer,
+      venue: model.venue,
+      schedule: model.schedule,
+      availableSlot: model.availableSlot,
+      totalSlot: model.availableSlot,
+      subjectStatus: model.status,
+    );
+  }
+
+  SubjectModel _toSubjectModel(Subject subject) {
+    return SubjectModel(
+      subjectId: subject.subjectId,
+      subjectCode: subject.subjectCode,
+      subjectName: subject.subjectName,
+      creditHour: subject.creditHour,
+      lecturer: subject.lecturer,
+      venue: subject.venue,
+      schedule: subject.schedule,
+      availableSlot: subject.availableSlot,
+      status: subject.status,
+    );
+  }
+
+  List<SubjectModel> _toSubjectModelList(
+    List<Subject> subjects,
+  ) {
+    return subjects.map(_toSubjectModel).toList();
+  }
+
+  RegistrationModel _toRegistrationModel(
+    Registration registration,
+  ) {
+    return RegistrationModel(
+      registrationId: registration.registrationId,
+      studentId: registration.studentId,
+      subjectId: registration.subjectId,
+      subjectCode: registration.subjectCode,
+      subjectName: registration.subjectName,
+      creditHour: registration.creditHours,
+      schedule: registration.schedule,
+      registrationDate: registration.registrationDate,
+      status: registration.registrationStatus,
+    );
+  }
+
+  List<RegistrationModel> _toRegistrationModelList(
+    List<Registration> registrations,
+  ) {
+    return registrations
+        .map(_toRegistrationModel)
+        .toList();
+  }
+
+  // Get registrations untuk student
+  Future<List<dynamic>> getRegistrations(String studentId) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/toggle_subject_status.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'subjectId': subjectId,
-          'currentStatus': currentStatus,
-        }),
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/get_registrations.php'
+          '?studentId=$studentId',
+        ),
       );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while toggling subject status.';
+      if (response.statusCode == 200) {
+        final jsonData = jsonDecode(response.body);
+        // PHP return "success" dan "data"
+        if (jsonData['success'] == true) {
+          return jsonData['data'] as List<dynamic>;
+        }
+        throw Exception('Failed to fetch registrations');
       }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        await _fetchSubjects();
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to toggle subject status.';
-      }
+      throw Exception('HTTP ${response.statusCode}');
     } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
+      debugPrint('Error fetching registrations: $e');
+      rethrow;
     }
   }
 
-  // ==================== Pusat Adab & Treasury ====================
-
-  Future<String?> updateStudentConduct(String uid, String status) async {
-    setLoading(true);
+  // Get sections untuk subject
+  Future<List<dynamic>> getSections(String subjectId) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/update_conduct.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'uid': uid, 'status': status}),
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/get_sections.php'
+          '?subjectId=$subjectId',  // ← tukar subject_id ke subjectId
+        ),
       );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while updating conduct status.';
+      if (response.statusCode == 200) {
+        final jsonData = jsonDecode(response.body);
+        // PHP return "status" dan "sections"
+        if (jsonData['status'] == 'success') {
+          return jsonData['sections'] as List<dynamic>;
+        }
+        throw Exception(jsonData['message'] ?? 'Failed to fetch sections');
       }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        await _fetchStudents();
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to update conduct status.';
-      }
+      throw Exception('HTTP ${response.statusCode}');
     } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
+      debugPrint('Error fetching sections: $e');
+      rethrow;
     }
   }
 
-  
-
-  Future<String?> updateStudentFees(String uid, String status) async {
-    setLoading(true);
+  // Get labs untuk section
+  Future<List<dynamic>> getLabs(int sectionId) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/update_fees.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'uid': uid, 'status': status}),
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConfig.baseUrl}/get_labs.php'
+          '?sectionId=$sectionId',  // ← tukar section_id ke sectionId
+        ),
       );
-
-      if (response.statusCode != 200) {
-        setLoading(false);
-        return 'Server returned error status ${response.statusCode} while updating fee status.';
+      if (response.statusCode == 200) {
+        final jsonData = jsonDecode(response.body);
+        // PHP return "status" dan "labs"
+        if (jsonData['status'] == 'success') {
+          return jsonData['labs'] as List<dynamic>;
+        }
+        throw Exception(jsonData['message'] ?? 'Failed to fetch labs');
       }
-
-      final Map<String, dynamic> data = json.decode(response.body);
-      setLoading(false);
-
-      if (data['status'] == 'success') {
-        await _fetchStudents();
-        return null;
-      } else {
-        return data['message'] ?? 'Failed to update payment status.';
-      }
+      throw Exception('HTTP ${response.statusCode}');
     } catch (e) {
-      setLoading(false);
-      return 'Connection error: $e';
-    }
-  }
-
-Future<void> recordPayment(String uid) async {
-    try {
-      await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/record_payment.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'student_uid': uid,
-          'payment_amount': 2465.00,
-          'payment_method': 'Online Banking',
-        }),
-      );
-    } catch (e) {
-      debugPrint('Record payment error: $e');
+      debugPrint('Error fetching labs: $e');
+      rethrow;
     }
   }
 }
-

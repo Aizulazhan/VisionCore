@@ -15,35 +15,36 @@ class PusatAdabDashboardScreen extends StatefulWidget {
 
 class _PusatAdabDashboardScreenState extends State<PusatAdabDashboardScreen> {
   void _toggleConduct(BuildContext context, UserModel student) async {
+    final localContext = context;
     final newStatus = student.statusAdab == 'Cleared' ? 'Flagged' : 'Cleared';
-    final subService = Provider.of<SubjectService>(context, listen: false);
+    final subService = Provider.of<SubjectService>(localContext, listen: false);
 
     // Show spinner during toggle
     showDialog(
-      context: context,
+      context: localContext,
       barrierDismissible: false,
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
     final error = await subService.updateStudentConduct(student.uid, newStatus);
+    if (!localContext.mounted) return;
 
-    if (mounted) {
-      Navigator.pop(context); // close spinner
-      if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Updated ${student.name} status to $newStatus.'),
-            backgroundColor: newStatus == 'Cleared'
-                ? const Color(0xFF00ACB8)
-                : Colors.red,
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      }
+    Navigator.pop(localContext); // close spinner
+    final messenger = ScaffoldMessenger.of(localContext);
+    if (error != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Updated ${student.name} status to $newStatus.'),
+          backgroundColor: newStatus == 'Cleared'
+              ? const Color(0xFF00ACB8)
+              : Colors.red,
+          duration: const Duration(seconds: 1),
+        ),
+      );
     }
   }
 

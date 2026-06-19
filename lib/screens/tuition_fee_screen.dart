@@ -20,61 +20,56 @@ class _TuitionFeeScreenState extends State<TuitionFeeScreen> {
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
-    final subService = Provider.of<SubjectService>(context, listen: false);
-    final authService = Provider.of<AuthService>(context, listen: false);
+    final currentContext = context;
+    final subService = Provider.of<SubjectService>(
+      currentContext,
+      listen: false,
+    );
+    final authService = Provider.of<AuthService>(currentContext, listen: false);
 
     // Set payment status to Paid
-await subService.recordPayment(uid);
+    final error = await subService.updateStudentFees(uid, 'Paid');
+    if (!currentContext.mounted) return;
 
-final error = await subService.updateStudentFees(uid, 'Paid');
+    Navigator.pop(currentContext); // close spinner
+    if (error == null) {
+      // Refresh local user state so it reflects immediately
+      await authService.fetchAndSetUser(uid);
+      if (!currentContext.mounted) return;
 
-if (mounted) {
-  Navigator.pop(context);
-  if (error == null) {
-        // Refresh local user state so it reflects immediately
-  
-
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: const [
-                Icon(Icons.check_circle, color: Color(0xFF00ACB8)),
-                SizedBox(width: 8),
-                Text('Payment Successful'),
-              ],
-            ),
-            content: const Text(
-              'Your tuition fees have been paid. Treasury status is now Cleared.',
-            ),
-            actions: [
-  ElevatedButton(
-    onPressed: () async {
-  Navigator.pop(context);
-
-  await authService.fetchAndSetUser(uid);
-
-  if (mounted) {
-    setState(() {});
-  }
-},
-    style: ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFF003D7C),
-      foregroundColor: Colors.white,
-    ),
-    child: const Text('OK'),
-  ),
-],
+      showDialog(
+        context: currentContext,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
-        );
-      }
+          title: Row(
+            children: const [
+              Icon(Icons.check_circle, color: Color(0xFF00ACB8)),
+              SizedBox(width: 8),
+              Text('Payment Successful'),
+            ],
+          ),
+          content: const Text(
+            'Your tuition fees have been paid. Treasury status is now Cleared.',
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF003D7C),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      final messenger = ScaffoldMessenger.of(currentContext);
+      messenger.showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: Colors.red[700]),
+      );
     }
   }
 
