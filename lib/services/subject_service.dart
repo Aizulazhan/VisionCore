@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../models/subject.dart';
-import '../models/subject_model.dart';
+// `SubjectModel` merged into `subject.dart`; import that instead.
 import '../models/registration.dart';
-import '../models/registration_model.dart';
 import '../models/user_model.dart';
 import 'registration_service.dart';
 import 'api_config.dart';

@@ -1,0 +1,59 @@
+<?php
+// get_subject_detail.php
+require_once 'db.php';
+
+// Accept either GET or POST parameter 'subjectId' or 'subjectCode'
+$subjectId = $_GET['subjectId'] ?? $_POST['subjectId'] ?? null;
+$subjectCode = $_GET['subjectCode'] ?? $_POST['subjectCode'] ?? null;
+
+if (empty($subjectId) && empty($subjectCode)) {
+    http_response_code(400);
+    echo json_encode(["status" => "error", "message" => "subjectId or subjectCode required"]);
+    exit;
+}
+
+try {
+    // Prefer curriculum record when present (so UI shows curriculum-specific values)
+    if (!empty($subjectId)) {
+        $stmt = $pdo->prepare("SELECT * FROM curriculums WHERE subjectId = :id LIMIT 1");
+        $stmt->execute([':id' => $subjectId]);
+        $subject = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$subject) {
+            $stmt = $pdo->prepare("SELECT * FROM subjects WHERE subjectId = :id LIMIT 1");
+            $stmt->execute([':id' => $subjectId]);
+            $subject = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+    } else {
+        $stmt = $pdo->prepare("SELECT * FROM curriculums WHERE subjectCode = :code LIMIT 1");
+        $stmt->execute([':code' => $subjectCode]);
+        $subject = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$subject) {
+            $stmt = $pdo->prepare("SELECT * FROM subjects WHERE subjectCode = :code LIMIT 1");
+            $stmt->execute([':code' => $subjectCode]);
+            $subject = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+    }
+
+    if (!$subject) {
+        http_response_code(404);
+        echo json_encode(["status" => "error", "message" => "Subject not found"]);
+        exit;
+    }
+
+    // Normalize numeric fields
+    if (isset($subject['creditHour'])) $subject['creditHour'] = (int)$subject['creditHour'];
+    if (isset($subject['availableSlot'])) $subject['availableSlot'] = (int)$subject['availableSlot'];
+    if (isset($subject['totalSlot'])) $subject['totalSlot'] = (int)$subject['totalSlot'];
+
+    // Ensure keys expected by the Flutter app exist
+    if (!isset($subject['subjectDescription'])) $subject['subjectDescription'] = '';
+    if (!isset($subject['totalSlot'])) $subject['totalSlot'] = 0;
+    if (!isset($subject['status'])) $subject['status'] = $subject['subjectStatus'] ?? 'active';
+
+    echo json_encode(["status" => "success", "subject" => $subject]);
+} catch (\PDOException $e) {
+    http_response_code(500);
+    echo json_encode(["status" => "error", "message" => "Database error: " . $e->getMessage()]);
+}
+
+?>

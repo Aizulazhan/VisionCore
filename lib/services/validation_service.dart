@@ -1,19 +1,20 @@
 class ValidationService {
-  // Check credit hour limit
-  static bool checkCreditHourLimit(
-    int currentHours,
-    int addHours,
-    int maxHours,
-  ) {
-    return (currentHours + addHours) <= maxHours;
+  bool validateActivitySelection(int? activityId) {
+    return activityId != null;
   }
 
-  // Check schedule clash
-  static bool checkScheduleClash(
-    List<String> existingSchedules,
-    String newSchedule,
-  ) {
-    return existingSchedules.contains(newSchedule);
+  bool validateEligibility(String eligibilityStatus) {
+    return eligibilityStatus == 'Eligible';
+  }
+
+  bool validateAttendance(String attendanceStatus) {
+    return attendanceStatus == 'Verified';
+  }
+
+  bool isWithinRegistrationPeriod(RegistrationPeriod period) {
+    final now = DateTime.now();
+    return now.isAfter(period.startDate) &&
+        now.isBefore(period.endDate);
   }
 
   // Check fee status
@@ -21,15 +22,13 @@ class ValidationService {
     return paymentStatus == 'Paid';
   }
 
-  // Check conduct status
-  static bool checkConductStatus(String conductStatus) {
-    return conductStatus == 'Cleared';
-  }
-
-  // Check if within registration period
-  static bool checkRegistrationPeriod(DateTime start, DateTime end) {
-    final now = DateTime.now();
-    return now.isAfter(start) && now.isBefore(end);
+  bool isWithinCreditLimit(
+    Student student,
+    int requestedCredits,
+  ) {
+    return student.totalCreditRegistered +
+            requestedCredits <=
+        student.maxCreditLimit;
   }
 
   // Validate section selected

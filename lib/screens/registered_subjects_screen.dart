@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../models/registration_model.dart';
 import '../services/auth_service.dart';
 import '../services/subject_service.dart';
+import '../models/registration.dart';
 
 class RegisteredSubjectsScreen extends StatefulWidget {
   const RegisteredSubjectsScreen({super.key});
